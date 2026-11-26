@@ -114,14 +114,16 @@ bool DisplayPowerMgrClient::AdjustBrightness(uint32_t value, uint32_t duration, 
     return true;
 }
 
-bool DisplayPowerMgrClient::AutoAdjustBrightness(bool enable)
+bool DisplayPowerMgrClient::AutoAdjustBrightness(bool enable, uint32_t displayId)
 {
     (void)enable;
+    (void)displayId;
     return true;
 }
 
-bool DisplayPowerMgrClient::IsAutoAdjustBrightness()
+bool DisplayPowerMgrClient::IsAutoAdjustBrightness(uint32_t displayId)
 {
+    (void)displayId;
     return true;
 }
 
