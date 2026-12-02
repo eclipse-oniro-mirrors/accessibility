@@ -308,6 +308,12 @@ private:
     bool RegisterToService();
     bool InitAccessibilityServiceProxy();
 
+    void NotifyObserversDeleted();
+    void StopParameterWatcher();
+    void DeRegisterAndReleaseService();
+    void DeRegisterObservers();
+    void WaitObserversReleased();
+
     bool LoadAccessibilityService();
     void LoadSystemAbilitySuccess(const sptr<IRemoteObject> &remoteObject);
     void LoadSystemAbilityFail();
