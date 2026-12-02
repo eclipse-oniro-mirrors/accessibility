@@ -16,6 +16,8 @@
 #ifndef ACCESSIBILITY_CONFIG_IMPL_H
 #define ACCESSIBILITY_CONFIG_IMPL_H
 
+#include <atomic>
+
 #include "accessibility_config.h"
 #include "accessibility_enable_ability_lists_observer_stub.h"
 #include "accessibility_enable_ability_callback_observer_stub.h"
@@ -160,11 +162,19 @@ private:
 
         virtual void OnEnableAbilityRemoteDied(const std::string& name)
         {
-            client_.OnEnableAbilityRemoteDied(name);
+            if (enableAbilityCallbackClientDeleted_ == false) {
+                client_.OnEnableAbilityRemoteDied(name);
+            }
+        }
+
+        void OnclientDeleted()
+        {
+            enableAbilityCallbackClientDeleted_ = true;
         }
 
     private:
         Impl &client_;
+        std::atomic<bool> enableAbilityCallbackClientDeleted_ = false;
     };
 
     class AccessibleAbilityManagerCaptionObserverImpl

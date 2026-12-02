@@ -33,7 +33,7 @@ namespace {
     constexpr uint32_t DISPLAY_DALTONIZER_GREEN = 12;
     constexpr uint32_t DISPLAY_DALTONIZER_RED = 11;
     constexpr uint32_t DISPLAY_DALTONIZER_BLUE = 13;
-    bool isParameterWatcherRegistered = false;
+    std::atomic<bool> isParameterWatcherRegistered {false};
     constexpr int32_t DESTRUCTOR_DELAY_TIME = 200 * 1000; // 200ms
     constexpr int32_t DESTRUCTOR_DELAY_COUNT = 5;
 }
@@ -43,6 +43,8 @@ AccessibilityConfig::Impl::Impl()
 
 AccessibilityConfig::Impl::~Impl()
 {
+    // Stop all observer callbacks first, so that binder thread will not access this object
+    // after the members below are cleared.
     if (captionObserver_ != nullptr) {
         captionObserver_->OnclientDeleted();
     }
@@ -50,58 +52,84 @@ AccessibilityConfig::Impl::~Impl()
     if (configObserver_ != nullptr) {
         configObserver_->OnclientDeleted();
     }
-    
+
     if (enableAbilityListsObserver_ != nullptr) {
         enableAbilityListsObserver_->OnclientDeleted();
     }
 
-    if (serviceProxy_ != nullptr) {
-        ErrCode ret = Accessibility::RET_OK;
-        ret = serviceProxy_->DeRegisterCaptionObserver(captionObserver_->AsObject());
-        if (ret != ERR_OK) {
-            HILOG_ERROR("DeRegister captionObserver failed.");
-        }
-        ret = serviceProxy_->DeRegisterEnableAbilityListsObserver(enableAbilityListsObserver_->AsObject());
-        if (ret != ERR_OK) {
-            HILOG_ERROR("DeRegister EnableAbilityListsObserver failed.");
-        }
-        ret = serviceProxy_->DeRegisterEnableAbilityCallbackObserver(
-            enableAbilityCallbackObserver_->AsObject());
-        if (ret != ERR_OK) {
-            HILOG_ERROR("DeRegister EnableAbilityCallbackObserver failed.");
-        }
-        ret = serviceProxy_->DeRegisterConfigObserver(configObserver_->AsObject());
-        if (ret != ERR_OK) {
-            HILOG_ERROR("DeRegister configObserver failed.");
-        }
-
-        int32_t count = 0;
-        while (count < DESTRUCTOR_DELAY_COUNT) {
-            int32_t captionObserverRef = captionObserver_->GetSptrRefCount();
-            int32_t enableAbilityListsObserverRef = enableAbilityListsObserver_->GetSptrRefCount();
-            int32_t configObserverRef = configObserver_->GetSptrRefCount();
-            if (captionObserverRef == 1 && enableAbilityListsObserverRef == 1 && configObserverRef == 1) {
-                HILOG_INFO("Observer RefCount is 1");
-                break;
-            }
-            usleep(DESTRUCTOR_DELAY_TIME);
-            count++;
-        }
- 
-        sptr<IRemoteObject> object = serviceProxy_->AsObject();
-        if (object != nullptr) {
-            object->RemoveDeathRecipient(deathRecipient_);
-            serviceProxy_ = nullptr;
-            captionObserver_ = nullptr;
-            enableAbilityListsObserver_ = nullptr;
-            enableAbilityCallbackObserver_ = nullptr;
-            configObserver_ = nullptr;
-        }
+    if (enableAbilityCallbackObserver_ != nullptr) {
+        enableAbilityCallbackObserver_->OnclientDeleted();
     }
-    
+
     HILOG_INFO("AccessibilityConfig destroy");
+    // Stop the parameter watcher before disconnecting, in case that OnParameterChanged is triggered
+    // during the destory process and reconnects to the service which is being destroyed.
     if (isParameterWatcherRegistered) {
         RemoveParameterWatcher(SYSTEM_PARAMETER_AAMS_NAME.c_str(), &OnParameterChanged, this);
+        isParameterWatcherRegistered = false;
+    }
+
+    {
+        // ResetService (AAMS died callback) and ConnectToServiceAsync (parameter watcher callback)
+        // clear serviceProxy_ and observers under the write lock, so the destructor must hold
+        // the same lock, otherwise these members may be cleared between the check and the use below.
+        std::unique_lock<ffrt::shared_mutex> wLock(rwLock_);
+        if (serviceProxy_ != nullptr) {
+            // serviceProxy_ and observers are created together in RegisterToService, while
+            // RegisterToService may fail in the middle and leave some observers empty, so each
+            // observer must be checked before use, otherwise nullptr will be dereferenced here.
+            ErrCode ret = Accessibility::RET_OK;
+            if (captionObserver_ != nullptr) {
+                ret = serviceProxy_->DeRegisterCaptionObserver(captionObserver_->AsObject());
+                if (ret != ERR_OK) {
+                    HILOG_ERROR("DeRegister captionObserver failed.");
+                }
+            }
+            if (enableAbilityListsObserver_ != nullptr) {
+                ret = serviceProxy_->DeRegisterEnableAbilityListsObserver(enableAbilityListsObserver_->AsObject());
+                if (ret != ERR_OK) {
+                    HILOG_ERROR("DeRegister EnableAbilityListsObserver failed.");
+                }
+            }
+            if (enableAbilityCallbackObserver_ != nullptr) {
+                ret = serviceProxy_->DeRegisterEnableAbilityCallbackObserver(
+                    enableAbilityCallbackObserver_->AsObject());
+                if (ret != ERR_OK) {
+                    HILOG_ERROR("DeRegister EnableAbilityCallbackObserver failed.");
+                }
+            }
+            if (configObserver_ != nullptr) {
+                ret = serviceProxy_->DeRegisterConfigObserver(configObserver_->AsObject());
+                if (ret != ERR_OK) {
+                    HILOG_ERROR("DeRegister configObserver failed.");
+                }
+            }
+
+            int32_t count = 0;
+            while (count < DESTRUCTOR_DELAY_COUNT) {
+                int32_t captionObserverRef = (captionObserver_ != nullptr) ? captionObserver_->GetSptrRefCount() : 1;
+                int32_t enableAbilityListsObserverRef =
+                    (enableAbilityListsObserver_ != nullptr) ? enableAbilityListsObserver_->GetSptrRefCount() : 1;
+                int32_t configObserverRef = (configObserver_ != nullptr) ? configObserver_->GetSptrRefCount() : 1;
+                if (captionObserverRef == 1 && enableAbilityListsObserverRef == 1 && configObserverRef == 1) {
+                    HILOG_INFO("Observer RefCount is 1");
+                    break;
+                }
+                usleep(DESTRUCTOR_DELAY_TIME);
+                count++;
+            }
+
+            sptr<IRemoteObject> object = serviceProxy_->AsObject();
+            if (object != nullptr) {
+                object->RemoveDeathRecipient(deathRecipient_);
+            }
+        }
+
+        serviceProxy_ = nullptr;
+        captionObserver_ = nullptr;
+        enableAbilityListsObserver_ = nullptr;
+        enableAbilityCallbackObserver_ = nullptr;
+        configObserver_ = nullptr;
     }
 }
 
