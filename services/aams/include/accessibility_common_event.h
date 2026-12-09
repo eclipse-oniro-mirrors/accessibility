@@ -19,6 +19,7 @@
 #include <map>
 #include <memory>
 #include <functional>
+#include <mutex>
 #include <string>
 #include "common_event_subscriber.h"
 #include "event_handler.h"
@@ -69,6 +70,7 @@ private:
     std::map<std::string, HandleEventFunc> handleEventFunc_;
     std::shared_ptr<AppExecFwk::EventHandler> eventHandler_ = nullptr;
     std::shared_ptr<AccessibilityCommonEventSubscriber> subscriber_ = nullptr;
+    std::mutex subscriberMutex_;
 };
 } // namespace Accessibility
 } // namespace OHOS

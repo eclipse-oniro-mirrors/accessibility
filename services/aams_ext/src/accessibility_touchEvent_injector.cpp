@@ -165,7 +165,7 @@ void TouchEventInjector::InjectEvents(const std::shared_ptr<AccessibilityGesture
     HILOG_DEBUG();
 
     int64_t curTime = GetSystemTime();
-    if (isDestroyEvent_ || !GetNext()) {
+    if (isDestroyEvent_ || !GetNext() || handler_ == nullptr) {
         HILOG_WARN("Inject gesture fail");
         return;
     }

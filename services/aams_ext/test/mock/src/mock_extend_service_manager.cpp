@@ -195,6 +195,7 @@ RetError ExtendServiceManager::InjectEvents(const std::shared_ptr<AccessibilityG
 void ExtendServiceManager::SetTouchEventInjector(const sptr<TouchEventInjector> &touchEventInjector)
 {
     HILOG_DEBUG();
+    std::lock_guard<std::mutex> lock(touchEventInjectorMutex_);
     touchEventInjector_ = touchEventInjector;
 }
 

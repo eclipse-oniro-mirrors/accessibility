@@ -445,6 +445,10 @@ void AccessibilityAccountData::GetDisableAbilities(std::vector<AccessibilityAbil
 void AccessibilityAccountData::UpdateAccountCapabilities()
 {
     HILOG_DEBUG("start.");
+    if (!config_) {
+        HILOG_ERROR("config_ is nullptr.");
+        return;
+    }
     UpdateFilteringKeyEventsCapability();
     UpdateEventTouchGuideCapability();
     UpdateGesturesSimulationCapability();
@@ -456,6 +460,11 @@ void AccessibilityAccountData::UpdateAccountCapabilities()
 
 void AccessibilityAccountData::UpdateEventTouchGuideCapability()
 {
+    if (!config_) {
+        HILOG_ERROR("config_ is nullptr.");
+        isEventTouchGuideState_ = false;
+        return;
+    }
     auto touchGuideState = true;
     if (config_->GetDbHandle() == nullptr) {
         HILOG_WARN("helper is null!");
@@ -608,6 +617,10 @@ bool AccessibilityAccountData::GetScreenReaderState()
 bool AccessibilityAccountData::GetDefaultUserScreenReaderState()
 {
     HILOG_DEBUG();
+    if (!config_) {
+        HILOG_ERROR("config_ is nullptr.");
+        return false;
+    }
     std::vector<std::string> services = config_->GetEnabledAccessibilityServices();
     auto iter = std::find(services.begin(), services.end(), SCREEN_READER_BUNDLE_ABILITY_NAME);
     return iter != services.end();
@@ -773,6 +786,14 @@ RetError AccessibilityAccountData::EnableAbility(const std::string &name, const 
 
 bool AccessibilityAccountData::DealWithScreenReaderState()
 {
+    if (!config_) {
+        HILOG_ERROR("config_ is nullptr.");
+        return true;
+    }
+    if (!config_->GetDbHandle()) {
+        HILOG_ERROR("dbHandle is nullptr.");
+        return true;
+    }
     bool ignoreStateCache = config_->GetDbHandle()->GetBoolValue(IGNORE_REPEATED_CLICK_EXCLUDE_FLAG, false);
     bool ignoreRepeatClickState = config_->GetIgnoreRepeatClickState();
     HILOG_DEBUG("DealWithScreenReaderState ignoreStateCache: [%{public}d], ignoreRepeatClickState: [%{public}d] ",
@@ -1142,6 +1163,10 @@ void AccessibilityAccountData::OnTouchGuideStateChanged()
     HILOG_INFO();
 
     Singleton<AccessibleAbilityManagerService>::GetInstance().UpdateAccessibilityManagerService();
+    if (!config_) {
+        HILOG_ERROR("config_ is nullptr!");
+        return;
+    }
     if (config_->GetDbHandle() == nullptr) {
         HILOG_ERROR("helper is nullptr!");
         return;

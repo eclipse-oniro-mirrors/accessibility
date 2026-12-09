@@ -4082,10 +4082,15 @@ void AccessibleAbilityManagerService::InitResource(bool needReInit)
     isResourceInit_ = true;
 }
 
-std::string &AccessibleAbilityManagerService::GetResource(const std::string &resourceName)
+std::string AccessibleAbilityManagerService::GetResource(const std::string &resourceName)
 {
     std::lock_guard<ffrt::mutex> lock(resourceMapMutex_);
-    return ResourceMap[resourceName];
+    auto iter = ResourceMap.find(resourceName);
+    if (iter == ResourceMap.end()) {
+        HILOG_WARN("resource [%{public}s] is not found", resourceName.c_str());
+        return "";
+    }
+    return iter->second;
 }
 
 ErrCode AccessibleAbilityManagerService::AnnouncedForAccessibility(const std::string &announcedText)

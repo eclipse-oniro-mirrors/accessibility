@@ -75,12 +75,14 @@ std::string AccessibilityDatashareHelper::GetStringValue(const std::string& key,
         DataShare::DataSharePredicates predicates;
         Uri uri(AssembleUri(key));
         int32_t count = 0;
-        std::shared_lock<ffrt::shared_mutex> rlock(proxyMutex_);
-        predicates.EqualTo(SETTING_COLUMN_KEYWORD, key);
-        if (dataShareHelper_ == nullptr) {
-            break;
+        {
+            std::shared_lock<ffrt::shared_mutex> rlock(proxyMutex_);
+            predicates.EqualTo(SETTING_COLUMN_KEYWORD, key);
+            if (dataShareHelper_ == nullptr) {
+                break;
+            }
+            resultSet = dataShareHelper_->Query(uri, predicates, columns);
         }
-        resultSet = dataShareHelper_->Query(uri, predicates, columns);
         if (resultSet == nullptr) {
             Utils::RecordDatashareInteraction(A11yDatashareValueType::GET);
             break;
@@ -293,15 +295,21 @@ RetError AccessibilityDatashareHelper::RegisterObserver(const sptr<Accessibility
 {
     std::string callingIdentity = IPCSkeleton::ResetCallingIdentity();
     auto uri = AssembleUri(observer->GetKey());
+    RetError rtn = RET_OK;
 #ifdef OHOS_BUILD_ENABLE_DATA_SHARE
-    std::shared_lock<ffrt::shared_mutex> rlock(proxyMutex_);
-    if (dataShareHelper_ == nullptr) {
-        IPCSkeleton::SetCallingIdentity(callingIdentity);
-        return RET_ERR_NULLPTR;
+    {
+        std::shared_lock<ffrt::shared_mutex> rlock(proxyMutex_);
+        if (dataShareHelper_ == nullptr) {
+            rtn = RET_ERR_NULLPTR;
+        } else {
+            dataShareHelper_->RegisterObserver(uri, observer);
+        }
     }
-    dataShareHelper_->RegisterObserver(uri, observer);
 #endif
     IPCSkeleton::SetCallingIdentity(callingIdentity);
+    if (rtn != RET_OK) {
+        return rtn;
+    }
     HILOG_DEBUG("succeed to register observer of uri=%{public}s", uri.ToString().c_str());
     return RET_OK;
 }
@@ -313,6 +321,7 @@ RetError AccessibilityDatashareHelper::RegisterObserver(const std::string& key,
     if (observer == nullptr) {
         return RET_ERR_NULLPTR;
     }
+    std::lock_guard<ffrt::mutex> lock(observerMutex_);
     auto iter = settingObserverMap_.find(key);
     if (iter != settingObserverMap_.end() && iter->second != nullptr) {
         HILOG_INFO("observer of key = %{public}s already exist", key.c_str());
@@ -321,7 +330,6 @@ RetError AccessibilityDatashareHelper::RegisterObserver(const std::string& key,
     if (RegisterObserver(observer) != ERR_OK) {
         return RET_ERR_NULLPTR;
     }
-    std::lock_guard<ffrt::mutex> lock(observerMutex_);
     settingObserverMap_.insert(std::make_pair(key, observer));
     return RET_OK;
 }

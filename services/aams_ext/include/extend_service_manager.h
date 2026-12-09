@@ -28,6 +28,7 @@
 #include "accessibility_touchEvent_injector.h"
 #include "magnification_manager.h"
 #include <atomic>
+#include <mutex>
 
 namespace OHOS {
 namespace Accessibility {
@@ -128,6 +129,7 @@ public:
 
     inline sptr<TouchEventInjector> GetTouchEventInjector()
     {
+        std::lock_guard<std::mutex> lock(touchEventInjectorMutex_);
         return touchEventInjector_;
     }
 
@@ -197,6 +199,9 @@ private:
     std::shared_ptr<MagnificationManager> magnificationManager_ = nullptr;
     // std::shared_ptr<AccountSubscriber> accountSubscriber_ = nullptr;
     sptr<TouchEventInjector> touchEventInjector_ = nullptr;
+    // Guards touchEventInjector_: written on the input-interceptor handler thread
+    // (SetAvailableFunctions tasks) and read from the gesture-inject calling threads.
+    std::mutex touchEventInjectorMutex_;
 };
 } // namespace Accessibility
 } // namespace OHOS

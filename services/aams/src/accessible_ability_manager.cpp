@@ -849,6 +849,9 @@ void AccessibleAbilityManager::AccessibilityAbility::RemoveAccessibilityAbilityB
     bool& result)
 {
     std::lock_guard<ffrt::mutex> lock(mutex_);
+    // Collect the uris first and erase after the traversal: erasing the current
+    // entry of connectionMap_ inside the range-for dangles the loop iterator.
+    std::vector<std::string> urisToRemove;
     for (auto& connection : connectionMap_) {
         std::size_t firstPos = connection.first.find_first_of('/') + 1;
         std::size_t endPos = connection.first.find_last_of('/');
@@ -860,13 +863,14 @@ void AccessibleAbilityManager::AccessibilityAbility::RemoveAccessibilityAbilityB
         std::string connectedBundleName = connection.first.substr(firstPos, endPos - firstPos);
         if (connectedBundleName == bundleName) {
             HILOG_DEBUG("remove connected ability, bundle name %{public}s", connectedBundleName.c_str());
-            std::string uri = Utils::GetUri(connection.second->GetElementName());
-            auto it = connectionMap_.find(uri);
-            if (it != connectionMap_.end()) {
-                connectionMap_.erase(it);
+            if (connection.second) {
+                urisToRemove.push_back(Utils::GetUri(connection.second->GetElementName()));
+                result = true;
             }
-            result = true;
         }
+    }
+    for (const auto& uri : urisToRemove) {
+        connectionMap_.erase(uri);
     }
 }
 

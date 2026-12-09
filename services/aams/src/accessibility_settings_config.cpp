@@ -1149,18 +1149,22 @@ void AccessibilitySettingsConfig::InitShortKeyConfig()
         SetShortKeyTimeout(SHORT_KEY_TIMEOUT_BEFORE_USE);
     }
 
-    shortkeyTarget_ = datashare_->GetStringValue("ShortkeyTarget", "none");
+    bool isScreenReaderEnabledOriginal = false;
+    {
+        std::lock_guard<ffrt::mutex> lock(interfaceMutex_);
+        shortkeyTarget_ = datashare_->GetStringValue("ShortkeyTarget", "none");
 
-    std::string tmpString = datashare_->GetStringValue(SHORTCUT_SERVICE, SCREEN_READER_BUNDLE_ABILITY_NAME);
-    shortkeyMultiTarget_ = {};
-    Utils::StringToVector(tmpString, shortkeyMultiTarget_);
+        std::string tmpString = datashare_->GetStringValue(SHORTCUT_SERVICE, SCREEN_READER_BUNDLE_ABILITY_NAME);
+        shortkeyMultiTarget_ = {};
+        Utils::StringToVector(tmpString, shortkeyMultiTarget_);
 
-    bool isScreenReaderEnabledOriginal =
-        (std::find(enabledAccessibilityServices_.begin(), enabledAccessibilityServices_.end(),
-        SCREEN_READER_BUNDLE_ABILITY_NAME) != enabledAccessibilityServices_.end());
-    tmpString = datashare_->GetStringValue(ENABLED_ACCESSIBILITY_SERVICES, "");
-    enabledAccessibilityServices_ = {};
-    Utils::StringToVector(tmpString, enabledAccessibilityServices_);
+        isScreenReaderEnabledOriginal =
+            (std::find(enabledAccessibilityServices_.begin(), enabledAccessibilityServices_.end(),
+            SCREEN_READER_BUNDLE_ABILITY_NAME) != enabledAccessibilityServices_.end());
+        tmpString = datashare_->GetStringValue(ENABLED_ACCESSIBILITY_SERVICES, "");
+        enabledAccessibilityServices_ = {};
+        Utils::StringToVector(tmpString, enabledAccessibilityServices_);
+    }
     CloneShortkeyService(isScreenReaderEnabledOriginal);
 }
 

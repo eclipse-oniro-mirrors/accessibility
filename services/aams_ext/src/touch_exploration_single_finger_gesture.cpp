@@ -763,21 +763,30 @@ void TouchExploration::HandleOneFingerSingleTapThenDownStateUp(MMI::PointerEvent
         hasCustomActions = !customActions.empty();
     }
 
-    gestureHandler_->PostTask([this, pointerEvent, displayId, hasCustomActions]() {
+    // The task is queued to the gesture runner while this TouchExploration is created
+    // and destroyed on the input interceptor thread. Capture a weak reference and
+    // abandon the task if the object is already destroyed when it gets scheduled.
+    wptr<TouchExploration> weakThis(this);
+    gestureHandler_->PostTask([weakThis, pointerEvent, displayId, hasCustomActions]() {
+        sptr<TouchExploration> strongThis = weakThis.promote();
+        if (!strongThis) {
+            HILOG_INFO("TouchExploration is destroyed, skip TASK_CLICK_ON_FOCUS");
+            return;
+        }
         if (pointerEvent) {
             pointerEvent->SetPointerAction(MMI::PointerEvent::POINTER_ACTION_HOVER_ENTER);
             Singleton<ExtendServiceManager>::GetInstance().sendPointerEventForHoverCallback(pointerEvent, displayId);
         }
 
         if (hasCustomActions) {
-            SendGestureEventToAA(GestureType::GESTURE_DOUBLETAP, displayId);
+            strongThis->SendGestureEventToAA(GestureType::GESTURE_DOUBLETAP, displayId);
             return;
         }
 
         Singleton<ExtendServiceManager>::GetInstance().executeActionOnAccessibilityFocusedCallback(
             ActionType::ACCESSIBILITY_ACTION_CLICK, displayId);
         Singleton<ExtendServiceManager>::GetInstance().sendTouchGuideGestureToAACallback(
-            displayId, ONE_FINGER_DOUBLE_TAP_BEGIN);
+            displayId, strongThis->ONE_FINGER_DOUBLE_TAP_BEGIN);
         }, "TASK_CLICK_ON_FOCUS");
 }
 

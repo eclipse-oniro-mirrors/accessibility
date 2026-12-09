@@ -27,6 +27,7 @@
 #include "locale_info.h"
 
 #include <ctime>
+#include <mutex>
 
 #include "pixel_map.h"
 #include "image_source.h"
@@ -100,6 +101,12 @@ std::map<std::string, std::string> zoomGestureNotificationMap_ = {
 std::vector<uint64_t> timersVec;
 std::vector<uint64_t> transitionAnimationsTimersVec;
 std::vector<uint64_t> zoomGestureTimersVec;
+
+// g_notificationMutex guards the three resource maps; g_timersMutex guards the three
+// timer id vectors. GetReource()/Publish* run on the time-service callback thread
+// and on config/handler threads concurrently.
+std::mutex g_notificationMutex;
+std::mutex g_timersMutex;
 }  // namespace
 
 static std::shared_ptr<OHOS::AbilityRuntime::WantAgent::WantAgent> GetWantAgent()
@@ -215,29 +222,32 @@ static void GetReource()
         HILOG_ERROR("AddResource failed");
         return;
     }
-    for (auto &iter : notificationMap_) {
-        std::string outValue;
-        resourceManager->GetStringByName(iter.first.c_str(), outValue);
-        HILOG_ERROR("outValue = %{public}s", outValue.c_str());
-        notificationMap_[iter.first] = outValue;
-    }
+    {
+        std::lock_guard<std::mutex> lock(g_notificationMutex);
+        for (auto &iter : notificationMap_) {
+            std::string outValue;
+            resourceManager->GetStringByName(iter.first.c_str(), outValue);
+            HILOG_ERROR("outValue = %{public}s", outValue.c_str());
+            notificationMap_[iter.first] = outValue;
+        }
 
-    for (auto &iter : transitionAnimationsNotificationMap_) {
-        std::string outValue;
-        resourceManager->GetStringByName(iter.first.c_str(), outValue);
-        HILOG_ERROR("transitionAnimations outValue = %{public}s", outValue.c_str());
-        transitionAnimationsNotificationMap_[iter.first] = outValue;
-    }
+        for (auto &iter : transitionAnimationsNotificationMap_) {
+            std::string outValue;
+            resourceManager->GetStringByName(iter.first.c_str(), outValue);
+            HILOG_ERROR("transitionAnimations outValue = %{public}s", outValue.c_str());
+            transitionAnimationsNotificationMap_[iter.first] = outValue;
+        }
 
-    for (auto &iter : zoomGestureNotificationMap_) {
-        std::string outValue;
-        resourceManager->GetStringByName(iter.first.c_str(), outValue);
-        HILOG_ERROR("zoomGesture outValue = %{public}s", outValue.c_str());
-        zoomGestureNotificationMap_[iter.first] = outValue;
+        for (auto &iter : zoomGestureNotificationMap_) {
+            std::string outValue;
+            resourceManager->GetStringByName(iter.first.c_str(), outValue);
+            HILOG_ERROR("zoomGesture outValue = %{public}s", outValue.c_str());
+            zoomGestureNotificationMap_[iter.first] = outValue;
+        }
     }
 }
 
-static bool CheckResource(std::map<std::string, std::string> &resourceMap)
+static bool CheckResource(const std::map<std::string, std::string> &resourceMap)
 {
     for (const auto &[key, value] : resourceMap) {
         if (value == "") {
@@ -255,25 +265,30 @@ void IgnoreRepeatClickNotification::CancelNotification()
 int32_t IgnoreRepeatClickNotification::PublishIgnoreRepeatClickReminder()
 {
     GetReource();
-    if (!CheckResource(notificationMap_)) {
+    std::map<std::string, std::string> resources;
+    {
+        std::lock_guard<std::mutex> lock(g_notificationMutex);
+        resources = notificationMap_;
+    }
+    if (!CheckResource(resources)) {
         return -1;
     }
     Notification::NotificationRequest request;
     std::shared_ptr<Notification::NotificationActionButton> cancelButtion =
         Notification::NotificationActionButton::Create(nullptr,
-            notificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_CANCEL],
+            resources[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_CANCEL],
             GetCanceluttonWantAgent());
     request.AddActionButton(cancelButtion);
     std::shared_ptr<Notification::NotificationActionButton> closeButton =
         Notification::NotificationActionButton::Create(
-            nullptr, notificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_DISABLE], GetWantAgent());
+            nullptr, resources[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_DISABLE], GetWantAgent());
     request.AddActionButton(closeButton);
 
     std::shared_ptr<Notification::NotificationLongTextContent> content =
         std::make_shared<Notification::NotificationLongTextContent>();
-    content->SetTitle(notificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_TITLE]);
-    content->SetExpandedTitle(notificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_TITLE]);
-    content->SetLongText(notificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT]);
+    content->SetTitle(resources[IGNORE_REPEAT_CLICK_NOTIFICATION_TITLE]);
+    content->SetExpandedTitle(resources[IGNORE_REPEAT_CLICK_NOTIFICATION_TITLE]);
+    content->SetLongText(resources[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT]);
     std::shared_ptr<Notification::NotificationContent> notificationContent =
         std::make_shared<Notification::NotificationContent>(content);
     request.SetContent(notificationContent);
@@ -305,6 +320,7 @@ int32_t IgnoreRepeatClickNotification::PublishIgnoreRepeatClickReminder()
 int32_t IgnoreRepeatClickNotification::RegisterTimers(uint64_t beginTime)
 {
     uint64_t millisecondsToMidnight = CalculateTimeToMidnight(beginTime);
+    std::vector<uint64_t> createdTimerIds;
     for (const auto &interval : NOTIFICATION_DATE) {
         uint64_t intervalMs = millisecondsToMidnight + TWELVE_CLOCK + interval + beginTime;
         std::shared_ptr<TimerInfo> timer = std::make_shared<TimerInfo>();
@@ -319,7 +335,11 @@ int32_t IgnoreRepeatClickNotification::RegisterTimers(uint64_t beginTime)
         }
         HILOG_INFO("timeId = %{public}" PRId64 "", timerId);
         MiscServices::TimeServiceClient::GetInstance()->StartTimer(timerId, intervalMs);
-        timersVec.emplace_back(timerId);
+        createdTimerIds.emplace_back(timerId);
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_timersMutex);
+        timersVec.insert(timersVec.end(), createdTimerIds.begin(), createdTimerIds.end());
     }
     return 0;
 }
@@ -357,10 +377,14 @@ void IgnoreRepeatClickNotification::TimerCallback()
 
 void IgnoreRepeatClickNotification::DestroyTimers()
 {
-    for (const auto &timerId : timersVec) {
+    std::vector<uint64_t> timersToDestroy;
+    {
+        std::lock_guard<std::mutex> lock(g_timersMutex);
+        timersToDestroy.swap(timersVec);
+    }
+    for (const auto &timerId : timersToDestroy) {
         MiscServices::TimeServiceClient::GetInstance()->DestroyTimer(timerId);
     }
-    timersVec.clear();
 }
 
 static std::shared_ptr<OHOS::AbilityRuntime::WantAgent::WantAgent> GetReopenTransitionAnimationsWantAgent()
@@ -418,28 +442,33 @@ static std::shared_ptr<OHOS::AbilityRuntime::WantAgent::WantAgent> GetSettingsTr
 int32_t TransitionAnimationsNotification::PublishTransitionAnimationsReminder()
 {
     GetReource();
-    if (!CheckResource(transitionAnimationsNotificationMap_)) {
+    std::map<std::string, std::string> resources;
+    {
+        std::lock_guard<std::mutex> lock(g_notificationMutex);
+        resources = transitionAnimationsNotificationMap_;
+    }
+    if (!CheckResource(resources)) {
         return -1;
     }
     Notification::NotificationRequest request;
  
     std::shared_ptr<Notification::NotificationActionButton> cancelButtion =
         Notification::NotificationActionButton::Create(nullptr,
-            transitionAnimationsNotificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_CANCEL],
+            resources[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_CANCEL],
             GetTANotificationButtonWantAgent());
     request.AddActionButton(cancelButtion);
  
     std::shared_ptr<Notification::NotificationActionButton> reOpenButton =
         Notification::NotificationActionButton::Create(
-            nullptr, transitionAnimationsNotificationMap_[TRANSITION_ANIMATIONS_ENABLE],
+            nullptr, resources[TRANSITION_ANIMATIONS_ENABLE],
             GetReopenTransitionAnimationsWantAgent());
     request.AddActionButton(reOpenButton);
  
     std::shared_ptr<Notification::NotificationLongTextContent> content =
         std::make_shared<Notification::NotificationLongTextContent>();
-    content->SetTitle(transitionAnimationsNotificationMap_[TRANSITION_ANIMATIONS_NOTIFICATION_TITLE]);
-    content->SetExpandedTitle(transitionAnimationsNotificationMap_[TRANSITION_ANIMATIONS_NOTIFICATION_TITLE]);
-    content->SetLongText(transitionAnimationsNotificationMap_[TRANSITION_ANIMATIONS_NOTIFICATION_CONTENT]);
+    content->SetTitle(resources[TRANSITION_ANIMATIONS_NOTIFICATION_TITLE]);
+    content->SetExpandedTitle(resources[TRANSITION_ANIMATIONS_NOTIFICATION_TITLE]);
+    content->SetLongText(resources[TRANSITION_ANIMATIONS_NOTIFICATION_CONTENT]);
     std::shared_ptr<Notification::NotificationContent> notificationContent =
         std::make_shared<Notification::NotificationContent>(content);
     request.SetContent(notificationContent);
@@ -476,6 +505,7 @@ void TransitionAnimationsNotification::CancelNotification()
 int32_t TransitionAnimationsNotification::RegisterTimers(uint64_t beginTime)
 {
     uint64_t millisecondsToMidnight = CalculateTimeToMidnight(beginTime);
+    std::vector<uint64_t> createdTimerIds;
     for (const auto &interval : NOTIFICATION_DATE) {
         uint64_t intervalMs = millisecondsToMidnight + TWELVE_CLOCK + interval + beginTime;
         std::shared_ptr<TimerInfo> timer = std::make_shared<TimerInfo>();
@@ -490,17 +520,26 @@ int32_t TransitionAnimationsNotification::RegisterTimers(uint64_t beginTime)
         }
         HILOG_INFO("timeId = %{public}" PRId64 "", timerId);
         MiscServices::TimeServiceClient::GetInstance()->StartTimer(timerId, intervalMs);
-        transitionAnimationsTimersVec.emplace_back(timerId);
+        createdTimerIds.emplace_back(timerId);
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_timersMutex);
+        transitionAnimationsTimersVec.insert(transitionAnimationsTimersVec.end(), createdTimerIds.begin(),
+            createdTimerIds.end());
     }
     return 0;
 }
  
 void TransitionAnimationsNotification::DestroyTimers()
 {
-    for (const auto &timerId : transitionAnimationsTimersVec) {
+    std::vector<uint64_t> timersToDestroy;
+    {
+        std::lock_guard<std::mutex> lock(g_timersMutex);
+        timersToDestroy.swap(transitionAnimationsTimersVec);
+    }
+    for (const auto &timerId : timersToDestroy) {
         MiscServices::TimeServiceClient::GetInstance()->DestroyTimer(timerId);
     }
-    transitionAnimationsTimersVec.clear();
 }
  
 void TransitionAnimationsNotification::TimerCallback()
@@ -589,28 +628,33 @@ static std::shared_ptr<OHOS::AbilityRuntime::WantAgent::WantAgent> GetSettingsZo
 int32_t ZoomGestureNotification::PublishZoomGestureReminder()
 {
     GetReource();
-    if (!CheckResource(zoomGestureNotificationMap_)) {
+    std::map<std::string, std::string> resources;
+    {
+        std::lock_guard<std::mutex> lock(g_notificationMutex);
+        resources = zoomGestureNotificationMap_;
+    }
+    if (!CheckResource(resources)) {
         return -1;
     }
     Notification::NotificationRequest request;
 
     std::shared_ptr<Notification::NotificationActionButton> cancelButton =
         Notification::NotificationActionButton::Create(nullptr,
-            zoomGestureNotificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_CANCEL],
+            resources[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_CANCEL],
             GetZoomGestureNotificationButtonWantAgent());
     request.AddActionButton(cancelButton);
 
     std::shared_ptr<Notification::NotificationActionButton> disableButton =
         Notification::NotificationActionButton::Create(
-            nullptr, zoomGestureNotificationMap_[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_DISABLE],
+            nullptr, resources[IGNORE_REPEAT_CLICK_NOTIFICATION_CONTENT_BUTTON_DISABLE],
             GetDisableZoomGestureSwitchWantAgent());
     request.AddActionButton(disableButton);
 
     std::shared_ptr<Notification::NotificationLongTextContent> content =
         std::make_shared<Notification::NotificationLongTextContent>();
-    content->SetTitle(zoomGestureNotificationMap_[ZOOM_GESTURE_NOTIFICATION_TITLE]);
-    content->SetExpandedTitle(zoomGestureNotificationMap_[ZOOM_GESTURE_NOTIFICATION_TITLE]);
-    content->SetLongText(zoomGestureNotificationMap_[ZOOM_GESTURE_NOTIFICATION_CONTENT]);
+    content->SetTitle(resources[ZOOM_GESTURE_NOTIFICATION_TITLE]);
+    content->SetExpandedTitle(resources[ZOOM_GESTURE_NOTIFICATION_TITLE]);
+    content->SetLongText(resources[ZOOM_GESTURE_NOTIFICATION_CONTENT]);
     std::shared_ptr<Notification::NotificationContent> notificationContent =
         std::make_shared<Notification::NotificationContent>(content);
     request.SetContent(notificationContent);
@@ -648,6 +692,7 @@ int32_t ZoomGestureNotification::RegisterTimers(uint64_t beginTime)
 {
     int64_t currentTime = MiscServices::TimeServiceClient::GetInstance()->GetWallTimeMs();
     uint64_t millisecondsToMidnight = CalculateTimeToMidnight(beginTime);
+    std::vector<uint64_t> createdTimerIds;
     for (const auto &interval : NOTIFICATION_DATE) {
         uint64_t intervalMs = millisecondsToMidnight + TWELVE_CLOCK + interval + beginTime;
         if (currentTime > 0 && intervalMs <= static_cast<uint64_t>(currentTime)) {
@@ -666,17 +711,25 @@ int32_t ZoomGestureNotification::RegisterTimers(uint64_t beginTime)
         }
         HILOG_INFO("timeId = %{public}" PRId64 "", timerId);
         MiscServices::TimeServiceClient::GetInstance()->StartTimer(timerId, intervalMs);
-        zoomGestureTimersVec.emplace_back(timerId);
+        createdTimerIds.emplace_back(timerId);
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_timersMutex);
+        zoomGestureTimersVec.insert(zoomGestureTimersVec.end(), createdTimerIds.begin(), createdTimerIds.end());
     }
     return 0;
 }
 
 void ZoomGestureNotification::DestroyTimers()
 {
-    for (const auto &timerId : zoomGestureTimersVec) {
+    std::vector<uint64_t> timersToDestroy;
+    {
+        std::lock_guard<std::mutex> lock(g_timersMutex);
+        timersToDestroy.swap(zoomGestureTimersVec);
+    }
+    for (const auto &timerId : timersToDestroy) {
         MiscServices::TimeServiceClient::GetInstance()->DestroyTimer(timerId);
     }
-    zoomGestureTimersVec.clear();
 }
 
 void ZoomGestureNotification::TimerCallback()
