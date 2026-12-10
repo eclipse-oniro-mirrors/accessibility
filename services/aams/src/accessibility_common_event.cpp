@@ -71,24 +71,29 @@ void AccessibilityCommonEvent::SubscriberEvent(const std::shared_ptr<AppExecFwk:
 {
     HILOG_DEBUG();
 
-    if (subscriber_) {
-        HILOG_DEBUG("Common Event is already subscribered!");
-        return;
-    }
+    std::shared_ptr<AccessibilityCommonEventSubscriber> subscriber = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(subscriberMutex_);
+        if (subscriber_) {
+            HILOG_DEBUG("Common Event is already subscribered!");
+            return;
+        }
 
-    EventFwk::MatchingSkills matchingSkills;
-    for (auto &event : handleEventFunc_) {
-        HILOG_DEBUG("Add event: %{public}s", event.first.c_str());
-        matchingSkills.AddEvent(event.first);
-    }
+        EventFwk::MatchingSkills matchingSkills;
+        for (auto &event : handleEventFunc_) {
+            HILOG_DEBUG("Add event: %{public}s", event.first.c_str());
+            matchingSkills.AddEvent(event.first);
+        }
 
-    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
-    subscriber_ = std::make_shared<AccessibilityCommonEventSubscriber>(subscribeInfo, *this);
-    eventHandler_ = handler;
+        EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
+        subscriber_ = std::make_shared<AccessibilityCommonEventSubscriber>(subscribeInfo, *this);
+        eventHandler_ = handler;
+        subscriber = subscriber_;
+    }
 
     int32_t retry = RETRY_SUBSCRIBER;
     do {
-        bool subscribeResult = EventFwk::CommonEventManager::SubscribeCommonEvent(subscriber_);
+        bool subscribeResult = EventFwk::CommonEventManager::SubscribeCommonEvent(subscriber);
         if (subscribeResult) {
             HILOG_INFO("SubscriberEvent success.");
             return;
@@ -105,22 +110,33 @@ void AccessibilityCommonEvent::SubscriberEvent(const std::shared_ptr<AppExecFwk:
 void AccessibilityCommonEvent::UnSubscriberEvent()
 {
     HILOG_INFO();
-    if (subscriber_) {
-        bool unSubscribeResult = EventFwk::CommonEventManager::UnSubscribeCommonEvent(subscriber_);
-        HILOG_INFO("unSubscribeResult = %{public}d", unSubscribeResult);
+    std::shared_ptr<AccessibilityCommonEventSubscriber> subscriber = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(subscriberMutex_);
+        if (!subscriber_) {
+            return;
+        }
+        subscriber = subscriber_;
         subscriber_ = nullptr;
         eventHandler_ = nullptr;
     }
+    bool unSubscribeResult = EventFwk::CommonEventManager::UnSubscribeCommonEvent(subscriber);
+    HILOG_INFO("unSubscribeResult = %{public}d", unSubscribeResult);
 }
 
 void AccessibilityCommonEvent::OnReceiveEvent(const EventFwk::CommonEventData &data)
 {
     HILOG_DEBUG();
-    if (!eventHandler_) {
+    std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(subscriberMutex_);
+        handler = eventHandler_;
+    }
+    if (!handler) {
         HILOG_ERROR("eventHandler_ is nullptr.");
         return;
     }
-    eventHandler_->PostTask([this, data]() {
+    handler->PostTask([this, data]() {
         HILOG_DEBUG();
         std::string action = data.GetWant().GetAction();
         HILOG_INFO("Handle event:[%{public}s] eventHandles size[%{public}zu]", action.c_str(), eventHandles_.size());

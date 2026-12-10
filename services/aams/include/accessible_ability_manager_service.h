@@ -307,7 +307,7 @@ public:
     void SetMagnificationScale(float scale);
     ErrCode AnnouncedForAccessibility(const std::string &announcedText);
     void InitResource(bool needReInit);
-    std::string &GetResource(const std::string &resourceName);
+    std::string GetResource(const std::string &resourceName);
     void AnnouncedForMagnification(AnnounceType announceType);
 private:
     int32_t InnerGetCallingUid();

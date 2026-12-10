@@ -64,6 +64,10 @@ static std::vector<int32_t> DispatchKeyEvent(MMI::KeyEvent &event, uint32_t sequ
     std::vector<int32_t> connctionIds {};
     std::map<std::string, sptr<AccessibleAbilityConnection>> connectionMaps = accountData->GetConnectedA11yAbilities();
     for (auto iter = connectionMaps.begin(); iter != connectionMaps.end(); iter++) {
+        if (!iter->second) {
+            HILOG_ERROR("connection is nullptr");
+            continue;
+        }
         if (iter->second->OnKeyPressEvent(event, sequenceNum)) {
             connctionIds.emplace_back(iter->second->GetChannelId());
         }
@@ -138,6 +142,10 @@ static int64_t GetDelayTime()
         HILOG_ERROR("GetCurrentAccountData failed");
         return 0;
     }
+    if (!accountData->GetConfig()) {
+        HILOG_ERROR("GetConfig failed");
+        return 0;
+    }
     int32_t delayTime = accountData->GetConfig()->GetMouseAutoClick();
     return delayTime;
 }
@@ -156,6 +164,10 @@ bool ExtendManagerServiceProxy::SetGetDelayTimeCallback()
     using GetDelayTimeCallback = int64_t(*)();
     using SetCallback = void (*)(GetDelayTimeCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetGetDelayTimeCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(GetDelayTime);
     return true;
 }
@@ -169,6 +181,10 @@ bool ExtendManagerServiceProxy::SetGetMagnificationStateCallback()
     using GetMagnificationStateCallback = bool(*)();
     using SetCallback = void (*)(GetMagnificationStateCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetGetMagnificationStateCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(GetMagnificationState);
     return true;
 }
@@ -189,6 +205,10 @@ bool ExtendManagerServiceProxy::SetFindFocusedElementCallback()
         bool (*)(AccessibilityElementInfo &elementInfo, uint32_t timeout, uint64_t displayId);
     using SetCallback = void (*)(FindFocusedElementCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetFindFocusedElementCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(FindFocusedElement);
     return true;
 }
@@ -209,6 +229,10 @@ bool ExtendManagerServiceProxy::SetExecuteActionOnAccessibilityFocusedCallback()
     using ExecuteActionOnAccessibilityFocusedCallback = bool (*)(const ActionType &action, uint64_t displayId);
     using SetCallback = void (*)(ExecuteActionOnAccessibilityFocusedCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetExecuteActionOnAccessibilityFocusedCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(ExecuteActionOnAccessibilityFocused);
     return true;
 }
@@ -228,6 +252,10 @@ bool ExtendManagerServiceProxy::SetGetFocusedWindowIdCallback()
     using GetFocusedWindowIdCallback = void (*)(int32_t &focusedWindowId, uint64_t displayId);
     using SetCallback = void (*)(GetFocusedWindowIdCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetGetFocusedWindowIdCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(GetFocusedWindowId);
     return true;
 }
@@ -247,6 +275,10 @@ bool ExtendManagerServiceProxy::SetGetAccessibilityFocusedWindowIdCallback()
     using GetAccessibilityFocusedWindowIdCallback = void (*)(int32_t &activeWindowId, uint64_t displayId);
     using SetCallback = void (*)(GetAccessibilityFocusedWindowIdCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetGetAccessibilityFocusedWindowIdCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(GetAccessibilityFocusedWindowId);
     return true;
 }
@@ -268,6 +300,10 @@ bool ExtendManagerServiceProxy::SetGetAccessibilityWindowCallback()
         bool (*)(int32_t windowId, AccessibilityWindowInfo &window, uint64_t displayId);
     using SetCallback = void (*)(GetAccessibilityWindowCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetGetAccessibilityWindowCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(GetAccessibilityWindow);
     return true;
 }
@@ -292,6 +328,10 @@ bool ExtendManagerServiceProxy::SetSendPointerEventForHoverCallback()
         void (*)(const std::shared_ptr<MMI::PointerEvent> &pointerEvent, uint64_t displayId);
     using SetCallback = void (*)(SendPointerEventForHoverCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetSendPointerEventForHoverCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(SendPointerEventForHover);
     return true;
 }
@@ -316,6 +356,10 @@ bool ExtendManagerServiceProxy::SetCheckDisplayIdCallback()
     using CheckDisplayIdCallback = bool (*)(uint64_t displayId);
     using SetCallback = void (*)(CheckDisplayIdCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetCheckDisplayIdCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(CheckDisplayId);
     return true;
 }
@@ -325,9 +369,13 @@ static bool NotifyZoomGesutureConflictDialog()
     std::shared_ptr<AccessibilityShortkeyDialog> shortkeyDialog = std::make_shared<AccessibilityShortkeyDialog>();
     if (shortkeyDialog) {
         if (shortkeyDialog->ConnectDialog(ShortKeyDialogType::ZOOM_GESTURE_CONFLICT)) {
-            Singleton<AccessibleAbilityManagerService>::GetInstance()
-                .GetCurrentAccountData()->GetConfig()->
-                    GetDbHandle()->PutBoolValue(ZOOM_GESTURE_CONFLICT_DIALOG_OPEN, true);
+            sptr<AccessibilityAccountData> accountData =
+                Singleton<AccessibleAbilityManagerService>::GetInstance().GetCurrentAccountData();
+            if (accountData && accountData->GetConfig() && accountData->GetConfig()->GetDbHandle()) {
+                accountData->GetConfig()->GetDbHandle()->PutBoolValue(ZOOM_GESTURE_CONFLICT_DIALOG_OPEN, true);
+            } else {
+                HILOG_ERROR("accountData, config or dbHandle is nullptr");
+            }
             return true;
         }
     }
@@ -343,6 +391,10 @@ bool ExtendManagerServiceProxy::SetNotifyZoomGesutureConflictDialogCallback()
     using NotifyZoomGesutureConflictDialogCallback = bool (*)();
     using SetCallback = void (*)(NotifyZoomGesutureConflictDialogCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetNotifyZoomGesutureConflictDialogCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(NotifyZoomGesutureConflictDialog);
     return true;
 }
@@ -376,6 +428,10 @@ bool ExtendManagerServiceProxy::SetGetNotifyZoomGestureConflictCallback()
     using GetNotifyZoomGestureConflictCallback = bool (*)();
     using SetCallback = void (*)(GetNotifyZoomGestureConflictCallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetGetNotifyZoomGestureConflictCallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(GetNotifyZoomGestureConflict);
     return true;
 }
@@ -406,6 +462,10 @@ bool ExtendManagerServiceProxy::SetSendAccessibilityEventToAACallback()
     using SendAccessibilityEventToAACallback = void (*)(EventType eventType, GestureType gestureId, uint64_t displayId);
     using SetCallback = void (*)(SendAccessibilityEventToAACallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetSendAccessibilityEventToAACallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(SendAccessibilityEventToAA);
     return true;
 }
@@ -419,6 +479,10 @@ bool ExtendManagerServiceProxy::SetSendTouchGuideGestureToAACallback()
     using SendTouchGuideGestureToAACallback = void (*)(uint64_t displayId, const std::string gestureType);
     using SetCallback = void (*)(SendTouchGuideGestureToAACallback cb);
     SetCallback setCallback = (SetCallback)GetFunc("SetSendTouchGuideGestureToAACallback");
+    if (!setCallback) {
+        HILOG_ERROR("setCallback is null");
+        return false;
+    }
     setCallback(SendTouchGuideGestureToAA);
     return true;
 }
@@ -433,6 +497,10 @@ bool ExtendManagerServiceProxy::SetDispatchKeyEventCallback()
     using SetDispatchKeyEventCallback = void (*)(DispatchKeyEventCallback cb);
     SetDispatchKeyEventCallback setDispatchKeyEventCallback = (
         SetDispatchKeyEventCallback)GetFunc("SetDispatchKeyEventCallback");
+    if (!setDispatchKeyEventCallback) {
+        HILOG_ERROR("setDispatchKeyEventCallback is null");
+        return false;
+    }
     setDispatchKeyEventCallback(DispatchKeyEvent);
     return true;
 }

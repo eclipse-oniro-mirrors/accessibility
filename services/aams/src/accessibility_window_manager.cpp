@@ -126,29 +126,42 @@ void AccessibilityWindowManager::RegisterWindowListener(const std::shared_ptr<Ap
 {
     DeregisterWindowListener();
     HILOG_DEBUG("deregister before register");
-    if (windowListener_) {
-        HILOG_DEBUG("Window listener is already registered!");
-        return;
-    }
+    sptr<AccessibilityWindowListener> listener = nullptr;
+    {
+        std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+        if (windowListener_) {
+            HILOG_DEBUG("Window listener is already registered!");
+            return;
+        }
 
-    eventHandler_ = handler;
-    windowListener_ = new(std::nothrow) AccessibilityWindowListener(*this);
-    if (!windowListener_) {
-        HILOG_ERROR("Create window listener fail!");
-        return;
+        listener = new(std::nothrow) AccessibilityWindowListener(*this);
+        if (!listener) {
+            HILOG_ERROR("Create window listener fail!");
+            return;
+        }
+        eventHandler_ = handler;
+        windowListener_ = listener;
     }
-    OHOS::Rosen::WindowManager::GetInstance(accountId_).RegisterWindowUpdateListener(windowListener_);
+    OHOS::Rosen::WindowManager::GetInstance(accountId_).RegisterWindowUpdateListener(listener);
 }
 
 void AccessibilityWindowManager::DeregisterWindowListener()
 {
-    if (windowListener_) {
-        OHOS::Rosen::WindowManager::GetInstance(accountId_).UnregisterWindowUpdateListener(windowListener_);
-        windowListener_ = nullptr;
-        if (eventHandler_) {
-            eventHandler_->RemoveTask("TASK_ON_WINDOW_UPDATE");
+    sptr<AccessibilityWindowListener> listener = nullptr;
+    std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr;
+    {
+        std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+        if (!windowListener_) {
+            return;
         }
+        listener = windowListener_;
+        handler = eventHandler_;
+        windowListener_ = nullptr;
         eventHandler_ = nullptr;
+    }
+    OHOS::Rosen::WindowManager::GetInstance(accountId_).UnregisterWindowUpdateListener(listener);
+    if (handler) {
+        handler->RemoveTask("TASK_ON_WINDOW_UPDATE");
     }
 }
 
@@ -156,7 +169,12 @@ void AccessibilityWindowManager::OnWindowUpdate(const std::vector<sptr<Rosen::Ac
     Rosen::WindowUpdateType type)
 {
     HILOG_DEBUG("WindowUpdateType type[%{public}d]", type);
-    if (!eventHandler_) {
+    std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr;
+    {
+        std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+        handler = eventHandler_;
+    }
+    if (!handler) {
         HILOG_ERROR("eventHandler_ is nullptr.");
         return;
     }
@@ -165,7 +183,7 @@ void AccessibilityWindowManager::OnWindowUpdate(const std::vector<sptr<Rosen::Ac
         return;
     }
     auto accountData = accountData_;
-    eventHandler_->PostTask([this, accountData, infos, type]() {
+    handler->PostTask([this, accountData, infos, type]() {
         if (!accountData.GetRefPtr()) {
             HILOG_ERROR("accountData is destroyed, skip window update");
             return;
@@ -195,7 +213,10 @@ void AccessibilityWindowManager::OnWindowUpdate(const std::vector<sptr<Rosen::Ac
             default:
                 break;
         }
-        HILOG_DEBUG("a11yWindows[%{public}zu]", a11yWindows_.size());
+        {
+            std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+            HILOG_DEBUG("a11yWindows[%{public}zu]", a11yWindows_.size());
+        }
         }, "TASK_ON_WINDOW_UPDATE");
 }
 
@@ -413,8 +434,8 @@ bool AccessibilityWindowManager::CheckEvents()
 
 void AccessibilityWindowManager::SetActiveWindow(int32_t windowId, bool isSendEvent)
 {
-    HILOG_INFO("windowId is %{public}d, activeWindowId_: %{public}d", windowId, activeWindowId_);
     std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+    HILOG_INFO("windowId is %{public}d, activeWindowId_: %{public}d", windowId, activeWindowId_);
     if (windowId == INVALID_WINDOW_ID) {
         ClearOldActiveWindow();
         activeWindowId_ = INVALID_WINDOW_ID;
@@ -1012,6 +1033,7 @@ bool AccessibilityWindowManager::IsMagnificationWindow(const sptr<Rosen::Accessi
 // LCOV_EXCL_START
 void AccessibilityWindowManager::SetAccessibilityFocusedWindow()
 {
+    std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
     std::vector<AccessibilityWindowInfo> windows = GetAccessibilityWindows();
     if (windows.empty()) {
         HILOG_DEBUG("GetAccessibilityWindows is empty");
@@ -1146,8 +1168,8 @@ void AccessibilityWindowManager::WindowUpdateAllExec(std::map<int32_t, Accessibi
 
 void AccessibilityWindowManager::ClearOldActiveWindow()
 {
-    HILOG_DEBUG("active window id is %{public}d", activeWindowId_);
     std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+    HILOG_DEBUG("active window id is %{public}d", activeWindowId_);
     if (activeWindowId_ == INVALID_WINDOW_ID) {
         HILOG_DEBUG("active window id is invalid");
         return;
@@ -1164,8 +1186,8 @@ void AccessibilityWindowManager::ClearOldActiveWindow()
 
 void AccessibilityWindowManager::ClearAccessibilityFocused()
 {
-    HILOG_DEBUG("a11yFocused window id is %{public}d", a11yFocusedWindowId_);
     std::lock_guard<ffrt::recursive_mutex> lock(interfaceMutex_);
+    HILOG_DEBUG("a11yFocused window id is %{public}d", a11yFocusedWindowId_);
     if (a11yFocusedWindowId_ == INVALID_WINDOW_ID) {
         HILOG_DEBUG("a11yFocused window id is invalid");
         return;

@@ -157,6 +157,10 @@ bool AccessibleAbilityConnection::RegisterAppStateObserverToAMS(
                 return;
             }
             auto abilityManagerClient = obj->GetAppMgrProxy();
+            if (!abilityManagerClient) {
+                HILOG_ERROR("Failed to get app manager proxy");
+                return;
+            }
             int32_t result = abilityManagerClient->UnregisterApplicationStateObserver(appStateObserver);
             if (result != ERR_OK) {
                 HILOG_ERROR("Failed to unregister application state observer, ret=%{public}d", result);
@@ -256,7 +260,7 @@ void AccessibleAbilityConnection::OnAbilityConnectDone(const AppExecFwk::Element
             }
         }
 
-        if (!obj->abilityClient_->AsObject() ||
+        if (!obj->abilityClient_ || !obj->abilityClient_->AsObject() ||
             !obj->abilityClient_->AsObject()->AddDeathRecipient(obj->deathRecipient_)) {
             HILOG_ERROR("Failed to add death recipient");
         }
@@ -382,6 +386,10 @@ void AccessibleAbilityConnection::Disconnect()
         eventHandler_->PostTask([this, accountId, clientName]() {
             DisconnectAbility();
             auto accountData = Singleton<AccessibleAbilityManagerService>::GetInstance().GetAccountData(accountId);
+            if (accountData == nullptr) {
+                HILOG_ERROR("accountData is nullptr");
+                return;
+            }
             accountData->RemoveWaitDisconnectAbility(clientName);
             }, "DISCONNECT_" + elementName_.GetBundleName(), WAIT_NOTIFY_DISCONNECT_TIMEOUT);
     } else {
@@ -392,9 +400,9 @@ void AccessibleAbilityConnection::Disconnect()
 void AccessibleAbilityConnection::DisconnectAbility()
 {
     HILOG_INFO();
-    if (deathRecipient_ == nullptr || !abilityClient_->AsObject() ||
+    if (!abilityClient_ || deathRecipient_ == nullptr || !abilityClient_->AsObject() ||
         !abilityClient_->AsObject()->RemoveDeathRecipient(deathRecipient_)) {
-        HILOG_ERROR("Failed to add death recipient");
+        HILOG_ERROR("Failed to remove death recipient");
     }
 
     auto abilityManagerClient = AAFwk::AbilityManagerClient::GetInstance();
