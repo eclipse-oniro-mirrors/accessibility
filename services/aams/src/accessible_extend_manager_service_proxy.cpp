@@ -150,7 +150,7 @@ static int64_t GetDelayTime()
     return delayTime;
 }
 
-static bool GetMagnificationState()
+static bool GetMagnificationEnabledState()
 {
     return Singleton<AccessibleAbilityManagerService>::GetInstance().GetMagnificationState();
 }
@@ -185,7 +185,7 @@ bool ExtendManagerServiceProxy::SetGetMagnificationStateCallback()
         HILOG_ERROR("setCallback is null");
         return false;
     }
-    setCallback(GetMagnificationState);
+    setCallback(GetMagnificationEnabledState);
     return true;
 }
 
@@ -1341,6 +1341,34 @@ bool ExtendManagerServiceProxy::IsMagnificationWindowActivate()
                 return false;
             }
             readyFunc_.insert(ExtMethod::IS_MAGNIFICATION_WINDOW_ACTIVATE);
+        }
+        return func();
+    }
+}
+
+bool ExtendManagerServiceProxy::GetMagnificationState()
+{
+    using GetMagnificationStateFunc = bool (*)();
+    static GetMagnificationStateFunc func = nullptr;
+    {
+        std::shared_lock<ffrt::shared_mutex> rLock(rwLock_);
+        if (func && readyFunc_.find(ExtMethod::GET_MAGNIFICATION_STATE) != readyFunc_.end()) {
+            return func();
+        }
+    }
+    {
+        std::unique_lock<ffrt::shared_mutex> wLock(rwLock_);
+        if (!handle_) {
+            HILOG_ERROR("handle is null");
+            return false;
+        }
+        if (!func || readyFunc_.find(ExtMethod::GET_MAGNIFICATION_STATE) == readyFunc_.end()) {
+            func = (GetMagnificationStateFunc)GetFunc("GetMagnificationState");
+            if (!func) {
+                HILOG_ERROR("GetMagnificationState func failed");
+                return false;
+            }
+            readyFunc_.insert(ExtMethod::GET_MAGNIFICATION_STATE);
         }
         return func();
     }

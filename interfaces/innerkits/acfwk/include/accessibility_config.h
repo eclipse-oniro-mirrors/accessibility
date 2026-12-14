@@ -362,6 +362,13 @@ public:
     Accessibility::RetError GetScreenMagnificationState(bool &state) const;
 
     /**
+     * @brief Get the current magnification state
+     * @param state(out) true:the magnification is active; false:the magnification is inactive
+     * @return Returns RET_OK if successful, otherwise refer to the RetError for the failure.
+     */
+    Accessibility::RetError GetMagnificationState(bool &state) const;
+
+    /**
      * @brief Get the status of whether the use of short key to open accessibility ability is enabled
      * @param state(out) true:the short key is enabled; false:the short key is disabled
      * @return Returns RET_OK if successful, otherwise refer to the RetError for the failure.

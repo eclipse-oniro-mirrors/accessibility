@@ -87,6 +87,7 @@ public:
     Accessibility::RetError SetIgnoreRepeatClickTime(const IGNORE_REPEAT_CLICK_TIME time);
 
     Accessibility::RetError GetScreenMagnificationState(bool &state);
+    Accessibility::RetError GetMagnificationState(bool &state);
     Accessibility::RetError GetShortKeyState(bool &state);
     Accessibility::RetError GetMouseKeyState(bool &state);
     Accessibility::RetError GetCaptionsState(bool &state, bool isPermissionRequired);

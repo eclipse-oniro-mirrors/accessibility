@@ -118,4 +118,5 @@ interface OHOS.Accessibility.IAccessibleAbilityManagerService {
     void DeRegisterSeniorModeStateObserver([in] IRemoteObject obj);
     void StartBlinking([in] int mode, [in] int scenario, [out] int funcResult);
     void StopBlinking([in] int mode, [in] int scenario, [out] int funcResult);
+    void GetMagnificationState([out] boolean state);
 }

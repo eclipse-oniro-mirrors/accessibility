@@ -86,6 +86,7 @@ public:
     }
 
     MOCK_METHOD0(GetCurrentAccountData, sptr<AccessibilityAccountData>());
+    using AccessibleAbilityManagerService::GetMagnificationState;
     MOCK_METHOD0(GetMagnificationState, bool());
     MOCK_METHOD1(AddedUser, void(int32_t accountId));
     MOCK_METHOD1(RemovedUser, void(int32_t accountId));

@@ -481,6 +481,34 @@ napi_value NAccessibilityConfig::SetMagnificationState(napi_env env, napi_callba
     return ConfigCreateJsUndefined(env);
 }
 
+napi_value NAccessibilityConfig::GetMagnificationState(napi_env env, napi_callback_info info)
+{
+    HILOG_INFO();
+#ifdef ACCESSIBILITY_EMULATOR_DEFINED
+    Accessibility::ApiReportHelper reporter("AccessibilityConfig.GetMagnificationState");
+#endif // ACCESSIBILITY_EMULATOR_DEFINED
+    bool state = false;
+    do {
+        if (!AccessTokenKit::IsSystemAppByFullTokenID(IPCSkeleton::GetCallingFullTokenID())) {
+            HILOG_ERROR("is not system app");
+            napi_value err = CreateBusinessError(env, OHOS::Accessibility::RET_ERR_NOT_SYSTEM_APP);
+            napi_throw(env, err);
+            break;
+        }
+        auto &instance = OHOS::AccessibilityConfig::AccessibilityConfig::GetInstance();
+        OHOS::Accessibility::RetError result = instance.GetMagnificationState(state);
+        if (result != OHOS::Accessibility::RET_OK) {
+            HILOG_ERROR("GetMagnificationState failed, result = %{public}d", result);
+            napi_value err = CreateBusinessError(env, result);
+            napi_throw(env, err);
+            break;
+        }
+    } while (0);
+    napi_value jsState = nullptr;
+    napi_get_boolean(env, state, &jsState);
+    return jsState;
+}
+
 bool NAccessibilityConfig::CheckReadPermission(const std::string &permission)
 {
     HILOG_DEBUG();

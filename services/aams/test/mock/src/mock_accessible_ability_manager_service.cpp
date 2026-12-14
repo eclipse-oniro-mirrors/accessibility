@@ -288,6 +288,12 @@ ErrCode AccessibleAbilityManagerService::SetMagnificationState(const bool state)
     return RET_OK;
 }
 
+ErrCode AccessibleAbilityManagerService::GetMagnificationState(bool &state)
+{
+    state = true;
+    return RET_OK;
+}
+
 ErrCode AccessibleAbilityManagerService::GetActiveWindow(int32_t &windowId)
 {
     (void)windowId;

@@ -716,6 +716,7 @@ static napi_value InitConfigModule(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("startBlinking", NAccessibilityConfig::StartBlinking),
         DECLARE_NAPI_FUNCTION("stopBlinking", NAccessibilityConfig::StopBlinking),
         DECLARE_NAPI_FUNCTION("setMagnificationState", NAccessibilityConfig::SetMagnificationState),
+        DECLARE_NAPI_FUNCTION("getMagnificationState", NAccessibilityConfig::GetMagnificationState),
         DECLARE_NAPI_FUNCTION("onSeniorModeStateChangeForApp", NAccessibilityConfig::SubscribeSelfSeniorMode),
         DECLARE_NAPI_FUNCTION("offSeniorModeStateChangeForApp", NAccessibilityConfig::UnsubscribeSelfSeniorMode),
         DECLARE_NAPI_FUNCTION("getSeniorModeStateForApp", NAccessibilityConfig::GetSeniorModeStateForApp),

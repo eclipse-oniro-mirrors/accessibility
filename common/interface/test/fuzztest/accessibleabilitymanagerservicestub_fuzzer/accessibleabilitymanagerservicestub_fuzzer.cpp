@@ -244,6 +244,10 @@ public:
     {
         return RET_OK;
     }
+    ErrCode GetMagnificationState(bool &state) override
+    {
+        return RET_OK;
+    }
     ErrCode GetShortKeyState(bool &state) override
     {
         return RET_OK;

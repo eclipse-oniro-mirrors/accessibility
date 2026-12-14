@@ -2058,6 +2058,23 @@ HWTEST_F(AccessibilityConfigImplTest, SetMagnificationState_001, TestSize.Level1
 }
 
 /**
+ * @tc.number: GetMagnificationState_001
+ * @tc.name: GetMagnificationState_001
+ * @tc.desc: Test function GetMagnificationState
+ */
+HWTEST_F(AccessibilityConfigImplTest, GetMagnificationState_001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GetMagnificationState_001 start";
+
+    bool state = false;
+    auto &instance = OHOS::AccessibilityConfig::AccessibilityConfig::GetInstance();
+    instance.InitializeContext();
+    EXPECT_EQ(Accessibility::RET_OK, instance.GetMagnificationState(state));
+    EXPECT_TRUE(state);
+    GTEST_LOG_(INFO) << "GetMagnificationState_001 end";
+}
+
+/**
  * @tc.number: SetEnhanceConfig_001
  * @tc.name: SetEnhanceConfig_001
  * @tc.desc: Test function SetEnhanceConfig

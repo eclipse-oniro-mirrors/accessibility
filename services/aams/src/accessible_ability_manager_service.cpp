@@ -1523,6 +1523,24 @@ ErrCode AccessibleAbilityManagerService::SetMagnificationState(const bool state)
     return RET_OK;
 }
 
+ErrCode AccessibleAbilityManagerService::GetMagnificationState(bool &state)
+{
+    HILOG_INFO();
+    state = false;
+    if (!IsSystemApp()) {
+        HILOG_WARN("Not system app");
+        return RET_ERR_NOT_SYSTEM_APP;
+    }
+
+    if (!Singleton<ExtendManagerServiceProxy>::GetInstance().LoadExtProxy()) {
+        HILOG_ERROR("LoadExtProxy failed");
+        return RET_ERR_NULLPTR;
+    }
+    state = Singleton<ExtendManagerServiceProxy>::GetInstance().GetMagnificationState();
+    HILOG_INFO("state = %{public}d", state);
+    return RET_OK;
+}
+
 ErrCode AccessibleAbilityManagerService::EnableUITestAbility(
     const sptr<IRemoteObject> &obj, int32_t userId, int32_t &actualUserId)
 {

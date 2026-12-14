@@ -668,6 +668,19 @@ Accessibility::RetError AccessibilityConfig::Impl::GetScreenMagnificationState(b
     return ret;
 }
 
+Accessibility::RetError AccessibilityConfig::Impl::GetMagnificationState(bool &state)
+{
+    sptr<Accessibility::IAccessibleAbilityManagerService> proxy = GetServiceProxy();
+    if (proxy == nullptr) {
+        HILOG_ERROR("Failed to get accessibility service");
+        return Accessibility::RET_ERR_SAMGR;
+    }
+
+    Accessibility::RetError ret = static_cast<Accessibility::RetError>(proxy->GetMagnificationState(state));
+    HILOG_INFO("state = [%{public}s]", state ? "True" : "False");
+    return ret;
+}
+
 Accessibility::RetError AccessibilityConfig::Impl::GetShortKeyState(bool &state)
 {
     sptr<Accessibility::IAccessibleAbilityManagerService> proxy = GetServiceProxy();

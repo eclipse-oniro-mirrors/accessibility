@@ -153,6 +153,7 @@ public:
     ErrCode EnableUITestAbility(const sptr<IRemoteObject>& obj, int userId, int32_t& actualUserId) override;
     ErrCode DisableUITestAbility(int userId) override;
     ErrCode SetMagnificationState(const bool state) override;
+    ErrCode GetMagnificationState(bool &state) override;
     ErrCode GetActiveWindow(int32_t &windowId) override;
     ErrCode GetActiveWindowEx(int32_t &windowId) override;
     ErrCode InnerGetActiveWindow(int32_t &windowId, int32_t userId);

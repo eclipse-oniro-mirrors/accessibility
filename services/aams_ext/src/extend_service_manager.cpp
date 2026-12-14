@@ -314,6 +314,16 @@ void ExtendServiceManager::SetMagnificationState(bool state, uint32_t type, uint
     }
 }
 
+bool ExtendServiceManager::GetMagnificationState()
+{
+    HILOG_DEBUG();
+    if (magnificationManager_ == nullptr) {
+        HILOG_ERROR("magnificationManager_ is nullptr.");
+        return false;
+    }
+    return magnificationManager_->GetMagnificationState();
+}
+
 bool ExtendServiceManager::IsMagnificationWindowActivate()
 {
     HILOG_DEBUG();
