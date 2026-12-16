@@ -1295,6 +1295,25 @@ void ANIAccessibilityConfig::SetMagnificationState(ani_env *env, ani_boolean sta
     }
 }
 
+ani_boolean ANIAccessibilityConfig::GetMagnificationState(ani_env *env)
+{
+    HILOG_INFO();
+    if (!AccessTokenKit::IsSystemAppByFullTokenID(IPCSkeleton::GetCallingFullTokenID())) {
+        HILOG_ERROR("is not system app");
+        ANIUtils::ThrowBusinessError(env, ANIUtils::QueryRetMsg(RET_ERR_NOT_SYSTEM_APP));
+        return static_cast<ani_boolean>(false);
+    }
+    bool state = false;
+    auto &instance = OHOS::AccessibilityConfig::AccessibilityConfig::GetInstance();
+    auto ret = instance.GetMagnificationState(state);
+    if (ret != RET_OK) {
+        HILOG_ERROR("GetMagnificationState failed, ret = %{public}d", static_cast<int32_t>(ret));
+        ANIUtils::ThrowBusinessError(env, ANIUtils::QueryRetMsg(ret));
+        return static_cast<ani_boolean>(false);
+    }
+    return static_cast<ani_boolean>(state);
+}
+
 void ANIAccessibilityConfig::SubscribeConfigObserver(ani_env *env, ani_object object,
     ani_enum_item id, ani_object callback)
 {
