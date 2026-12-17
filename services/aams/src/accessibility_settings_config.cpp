@@ -1727,6 +1727,10 @@ void AccessibilitySettingsConfig::OnDataClone()
     if (isScreenMagnificationState_.load()) {
         ZoomGestureNotification::CancelNotification();
     }
+    if (!Utils::IsOversea() && datashare_ != nullptr &&
+        !datashare_->GetBoolValue(VOICE_RECOGNITION_KEY, false, true)) {
+        SoundRecognitionNotification::RemoveNotification();
+    }
 
     bool isShortkeyEnabled = GetShortKeyState();
     bool isShortkeyEnabledOnLockScreen = GetShortKeyOnLockScreenState();

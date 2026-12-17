@@ -61,7 +61,8 @@ enum class ExtMethod : int32_t {
     ON_SCREEN_MAGNIFICATION_STATE_CHANGED,
     OFF_ZOOM_GESTURE,
     SET_MAGNIFICATION_STATE,
-    IS_MAGNIFICATION_WINDOW_ACTIVATE
+    IS_MAGNIFICATION_WINDOW_ACTIVATE,
+    SOUND_RECOGNITION_REMOVE_NOTIFICATION
 };
 
 class ExtendManagerServiceProxy {
@@ -107,7 +108,8 @@ public:
     void SetMagnificationState(const bool state, const uint32_t type, const uint32_t mode);
     bool IsMagnificationWindowActivate();
     void SetCurrentAccountId(int32_t accountId);
-
+    void SoundRecognitionRemoveNotification();
+    
     // callback
     bool SetSendAccessibilityEventToAACallback();
     bool SetFindFocusedElementCallback();
