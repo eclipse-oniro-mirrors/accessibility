@@ -344,6 +344,10 @@ void ExtendManagerServiceProxy::SetCurrentAccountId(int32_t accountId)
 {
     (void)accountId;
 }
+void ExtendManagerServiceProxy::SoundRecognitionRemoveNotification()
+{
+    return;
+}
 } // namespace Accessibility
 } // namespace OHOS
 // LCOV_EXCL_STOP

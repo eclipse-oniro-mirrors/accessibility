@@ -1164,6 +1164,35 @@ void ExtendManagerServiceProxy::ZoomGestureDestroyTimers()
     }
 }
 
+void ExtendManagerServiceProxy::SoundRecognitionRemoveNotification()
+{
+    using SoundRecognitionRemoveNotification = void(*)();
+    static SoundRecognitionRemoveNotification func;
+    {
+        std::shared_lock<ffrt::shared_mutex> rLock(rwLock_);
+        if (func && readyFunc_.find(ExtMethod::SOUND_RECOGNITION_REMOVE_NOTIFICATION) != readyFunc_.end()) {
+            func();
+            return;
+        }
+    }
+    {
+        std::unique_lock<ffrt::shared_mutex> wLock(rwLock_);
+        if (!handle_) {
+            HILOG_ERROR("handle is null");
+            return;
+        }
+        if (!func || readyFunc_.find(ExtMethod::SOUND_RECOGNITION_REMOVE_NOTIFICATION) == readyFunc_.end()) {
+            func = (SoundRecognitionRemoveNotification)GetFunc("SoundRecognitionRemoveNotification");
+            if (!func) {
+                HILOG_ERROR("get SoundRecognitionRemoveNotification func failed");
+                return;
+            }
+            readyFunc_.insert(ExtMethod::SOUND_RECOGNITION_REMOVE_NOTIFICATION);
+        }
+        func();
+    }
+}
+
 void ExtendManagerServiceProxy::OnScreenMagnificationTriggerMethodChanged(int32_t screenMagnificationTriggerMethod)
 {
     using OnScreenMagnificationTriggerMethodChanged = void(*)(int32_t screenMagnificationTriggerMethod);

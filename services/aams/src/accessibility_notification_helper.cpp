@@ -180,6 +180,12 @@ bool ZoomGestureNotification::IsSendZoomGestureNotification()
     }
     return screenMagnificationState && notificationState;
 }
+
+void SoundRecognitionNotification::RemoveNotification()
+{
+    CheckAndLoad();
+    Singleton<ExtendManagerServiceProxy>::GetInstance().SoundRecognitionRemoveNotification();
+}
 } // namespace Accessibility
 } // namespace OHOS
 // LCOV_EXCL_STOP
