@@ -56,7 +56,7 @@ protected:
         int32_t displayY);
     std::shared_ptr<MMI::PointerEvent> CreateTouchEvent(int32_t action,
         std::vector<MMI::PointerEvent::PointerItem> &points, int32_t pointerCount);
-    std::unique_ptr<TouchExploration> touchExploration_ = nullptr;
+    sptr<TouchExploration> touchExploration_ = nullptr;
 };
 
 void TouchExplorationTest::SetTouchExplorationPoint(MMI::PointerEvent::PointerItem &point, int id, int x, int y)
@@ -80,7 +80,7 @@ void TouchExplorationTest::SetUp()
 {
     GTEST_LOG_(INFO) << "TouchExplorationTest SetUp";
 
-    touchExploration_ = std::make_unique<TouchExploration>();
+    touchExploration_ = sptr<TouchExploration>(new (std::nothrow) TouchExploration());
     if (!touchExploration_) {
         GTEST_LOG_(INFO) << "TouchExploration new failed!";
         return;
@@ -94,8 +94,10 @@ void TouchExplorationTest::TearDown()
     AccessibilityAbilityHelper::GetInstance().ClearEventTypeActionVector();
     AccessibilityAbilityHelper::GetInstance().ClearTouchEventActionVector();
     usleep(SLEEP_US_300);
-    touchExploration_->Clear();
-    touchExploration_->SetCurrentState(TouchExplorationState::TOUCH_INIT);
+    if (!touchExploration_) {
+        return;
+    }
+    touchExploration_->DestroyEvents();
 }
 
 std::shared_ptr<MMI::PointerEvent> TouchExplorationTest::CreateTouchEvent(int32_t action, int32_t pointerId,

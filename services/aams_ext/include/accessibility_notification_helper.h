@@ -52,6 +52,11 @@ public:
 private:
     static uint64_t CalculateTimeToMidnight(uint64_t nowTime);
 };
+
+class SoundRecognitionNotification {
+public:
+    static void RemoveNotification();
+};
 } // namespace Accessibility
 } // namespace OHOS
 

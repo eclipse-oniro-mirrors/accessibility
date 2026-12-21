@@ -25,7 +25,7 @@
   "subcommands": {
     "state-is-screen-reader-enabled": {
       "description": "Check if screen reader is enabled. Used to get the current enabled status of screen reader. Not applicable for modifying screen reader status.",
-      "requirePermissions": ["ohos.permission.cli.READ_ACCESSIBILITY_CONFIG_VISION"],
+      "requirePermissions": [],
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -455,7 +455,7 @@
     },
     "animation-off-get-state": {
       "description": "Get animation off state. Used to query whether system animation is currently disabled. Not applicable for modifying animation settings.",
-      "requirePermissions": ["ohos.permission.cli.READ_ACCESSIBILITY_CONFIG_VISION"],
+      "requirePermissions": [],
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -527,7 +527,7 @@
     },
     "audio-get-mono": {
       "description": "Get audio mono state. Used to query whether audio mono is currently enabled. Not applicable for modifying audio settings.",
-      "requirePermissions": ["ohos.permission.cli.READ_ACCESSIBILITY_CONFIG_HEARING"],
+      "requirePermissions": [],
       "inputSchema": {
         "type": "object",
         "properties": {},

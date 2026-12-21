@@ -18,6 +18,7 @@
 #include "time_service_client.h"
 
 #include "notification_helper.h"
+#include "notification_bundle_option.h"
 #include "want_agent_helper.h"
 #include "want_agent_info.h"
 #include "os_account_manager.h"
@@ -74,6 +75,7 @@ const std::string TRANSITION_ANIMATIONS_NOTIFICATION_CONTENT = "off_transition_a
 const std::string TRANSITION_ANIMATIONS_ENABLE = "off_transition_animations_notification_confirm";
 const std::string ZOOM_GESTURE_NOTIFICATION_TITLE = "zoom_gesture_notification_title";
 const std::string ZOOM_GESTURE_NOTIFICATION_CONTENT = "zoom_gesture_notification_content";
+const std::string SOUND_RECOGNITION_NOTIFICATION_GROUP = "voiceRecognition";
 constexpr int ACCESSIBILITY_SA_UID = 1103;
 constexpr int ACCESSIBILITY_NOTIFICATION_UID = 1103801;
 constexpr int ACCESSIBILITY_TRANSITION_ANIMATIONS_NOTIFICATION_UID = 110380101;
@@ -761,6 +763,14 @@ uint64_t ZoomGestureNotification::CalculateTimeToMidnight(uint64_t nowTime)
     } else {
         return 0;
     }
+}
+
+void SoundRecognitionNotification::RemoveNotification()
+{
+    Notification::NotificationBundleOption bundleOption(SETTING_BUNDLE_NAME, 0);
+    ErrCode ret = Notification::NotificationHelper::RemoveGroupByBundle(bundleOption,
+        SOUND_RECOGNITION_NOTIFICATION_GROUP);
+    HILOG_INFO("RemoveGroupByBundle ret = %{public}d", ret);
 }
 }  // namespace Accessibility
 }  // namespace OHOS

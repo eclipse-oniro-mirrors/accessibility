@@ -51,6 +51,11 @@ public:
 private:
     static bool IsSendZoomGestureNotification();
 };
+
+class SoundRecognitionNotification {
+public:
+    static void RemoveNotification();
+};
 } // namespace Accessibility
 } // namespace OHOS
  

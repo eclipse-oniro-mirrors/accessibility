@@ -62,6 +62,7 @@ enum class ExtMethod : int32_t {
     OFF_ZOOM_GESTURE,
     SET_MAGNIFICATION_STATE,
     IS_MAGNIFICATION_WINDOW_ACTIVATE,
+    SOUND_RECOGNITION_REMOVE_NOTIFICATION,
     GET_MAGNIFICATION_STATE
 };
 
@@ -109,7 +110,8 @@ public:
     bool IsMagnificationWindowActivate();
     bool GetMagnificationState();
     void SetCurrentAccountId(int32_t accountId);
-
+    void SoundRecognitionRemoveNotification();
+    
     // callback
     bool SetSendAccessibilityEventToAACallback();
     bool SetFindFocusedElementCallback();

@@ -144,6 +144,10 @@ API_EXPORT void ZoomGestureDestroyTimers()
 {
     return OHOS::Accessibility::ZoomGestureNotification::DestroyTimers();
 }
+API_EXPORT void SoundRecognitionRemoveNotification()
+{
+    return OHOS::Accessibility::SoundRecognitionNotification::RemoveNotification();
+}
 API_EXPORT void UpdateInputFilter(uint32_t state)
 {
     serviceManagerInstance.UpdateInputFilter(state);
