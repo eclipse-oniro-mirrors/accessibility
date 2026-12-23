@@ -69,6 +69,8 @@ namespace {
     const bool IS_SMALL_FOLD = (FOLD_SCREEN_TYPE == "2,2,0,0");
     const std::string CCM_IS_OVERSEA = "const.cust.is_oversea";
     const bool IS_OVERSEA = system::GetBoolParameter(CCM_IS_OVERSEA, false);
+    const std::string CCM_VOICE_RECOGNITION = "persist.accessibility.voiceRecognition";
+    const bool IS_SUPPORT_VOICE_RECOGNITION = system::GetBoolParameter(CCM_VOICE_RECOGNITION, false);
     const int32_t STRING_LEN_MAX = 10240;
     constexpr int32_t BASE_USER_RANGE = 200000;
     constexpr int32_t INVALID_ID = -1;
@@ -603,6 +605,11 @@ bool Utils::IsSmallFold()
 bool Utils::IsOversea()
 {
     return IS_OVERSEA;
+}
+
+bool Utils::IsSupportVoiceRecognition()
+{
+    return IS_SUPPORT_VOICE_RECOGNITION;
 }
 
 bool Utils::GetBundleNameByCallingUid(std::string &bundleName)
