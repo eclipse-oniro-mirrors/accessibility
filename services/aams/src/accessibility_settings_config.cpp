@@ -1349,9 +1349,8 @@ void AccessibilitySettingsConfig::HandleFlashReminderState()
 
 void AccessibilitySettingsConfig::HandleVoiceRecognitionState()
 {
-    // overseas version does not participate in clone/upgrade of sound recognition
-    if (Utils::IsOversea()) {
-        HILOG_INFO("oversea is true, skip voice recognition clone");
+    if (Utils::IsOversea() || !Utils::IsSupportVoiceRecognition()) {
+        HILOG_INFO("oversea or not support, skip voice recognition clone");
         return;
     }
     datashare_->GetBoolValue(VOICE_RECOGNITION_KEY, false);
@@ -1714,10 +1713,9 @@ void AccessibilitySettingsConfig::recoverAudioAdjustment()
     }
 }
 
-void AccessibilitySettingsConfig::OnDataClone()
+void AccessibilitySettingsConfig::ClearExistNotifications()
 {
     HILOG_INFO();
-    CloneOnDeviceCapability();
     if (ignoreRepeatClickState_.load()) {
         IgnoreRepeatClickNotification::CancelNotification();
     }
@@ -1727,10 +1725,17 @@ void AccessibilitySettingsConfig::OnDataClone()
     if (isScreenMagnificationState_.load()) {
         ZoomGestureNotification::CancelNotification();
     }
-    if (!Utils::IsOversea() && datashare_ != nullptr &&
+    if (!Utils::IsOversea() && Utils::IsSupportVoiceRecognition() && datashare_ != nullptr &&
         !datashare_->GetBoolValue(VOICE_RECOGNITION_KEY, false, true)) {
         SoundRecognitionNotification::RemoveNotification();
     }
+}
+
+void AccessibilitySettingsConfig::OnDataClone()
+{
+    HILOG_INFO();
+    CloneOnDeviceCapability();
+    ClearExistNotifications();
 
     bool isShortkeyEnabled = GetShortKeyState();
     bool isShortkeyEnabledOnLockScreen = GetShortKeyOnLockScreenState();
