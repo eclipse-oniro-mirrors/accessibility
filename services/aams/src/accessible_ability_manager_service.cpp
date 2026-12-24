@@ -3676,6 +3676,10 @@ void AccessibleAbilityManagerService::UpdateVoiceRecognitionState()
         HILOG_ERROR("handler_ is nullptr");
         return;
     }
+    if (Utils::IsOversea() || !Utils::IsSupportVoiceRecognition()) {
+        HILOG_INFO("oversea or not support voice recognition, skip update voice recognition state");
+        return;
+    }
     handler_->PostTask([=]() {
         {
             std::lock_guard<ffrt::mutex> lock(subscribeMSDPMutex_);
@@ -3732,6 +3736,10 @@ void AccessibleAbilityManagerService::RegisterVoiceRecognitionState()
     HILOG_INFO();
     if (handler_ == nullptr) {
         HILOG_ERROR("handler_ is nullptr");
+        return;
+    }
+    if (Utils::IsOversea() || !Utils::IsSupportVoiceRecognition()) {
+        HILOG_INFO("oversea or not support voice recognition, skip register");
         return;
     }
     handler_->PostTask([=]() {

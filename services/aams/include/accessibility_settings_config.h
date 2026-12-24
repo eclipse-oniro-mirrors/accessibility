@@ -133,6 +133,7 @@ public:
     void InitSetting();
     void CloneShortkeyService(bool isScreenReaderEnabled);
     void OnDataClone();
+    void ClearExistNotifications();
     void CloneAudioState();
     void InitShortKeyConfig();
     uint32_t GetShortKeyService(std::vector<std::string> &services);
