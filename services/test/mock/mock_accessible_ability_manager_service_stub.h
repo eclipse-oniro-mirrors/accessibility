@@ -110,6 +110,7 @@ public:
     ErrCode SetIgnoreRepeatClickTime(uint32_t time) override;
 
     ErrCode GetScreenMagnificationState(bool &state) override;
+    ErrCode GetMagnificationState(bool &state) override;
     ErrCode GetShortKeyState(bool &state) override;
     ErrCode GetMouseKeyState(bool &state) override;
     ErrCode GetMouseAutoClick(int32_t &time) override;

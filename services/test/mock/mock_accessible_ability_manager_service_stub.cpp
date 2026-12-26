@@ -353,6 +353,12 @@ ErrCode MockAccessibleAbilityManagerServiceStub::GetScreenMagnificationState(boo
     return RET_OK;
 }
 
+ErrCode MockAccessibleAbilityManagerServiceStub::GetMagnificationState(bool &state)
+{
+    state = true;
+    return RET_OK;
+}
+
 ErrCode MockAccessibleAbilityManagerServiceStub::GetShortKeyState(bool &state)
 {
     state = shortkey_;

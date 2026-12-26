@@ -340,6 +340,10 @@ bool ExtendManagerServiceProxy::IsMagnificationWindowActivate()
 {
     return true;
 }
+bool ExtendManagerServiceProxy::GetMagnificationState()
+{
+    return true;
+}
 void ExtendManagerServiceProxy::SetCurrentAccountId(int32_t accountId)
 {
     (void)accountId;

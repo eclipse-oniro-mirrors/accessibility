@@ -232,6 +232,12 @@ Accessibility::RetError AccessibilityConfig::GetScreenMagnificationState(bool &s
     return pImpl_->GetScreenMagnificationState(state);
 }
 
+Accessibility::RetError AccessibilityConfig::GetMagnificationState(bool &state) const
+{
+    CHECK_IMPL_PTR(Accessibility::RET_ERR_NULLPTR)
+    return pImpl_->GetMagnificationState(state);
+}
+
 Accessibility::RetError AccessibilityConfig::GetShortKeyState(bool &state) const
 {
     CHECK_IMPL_PTR(Accessibility::RET_ERR_NULLPTR)

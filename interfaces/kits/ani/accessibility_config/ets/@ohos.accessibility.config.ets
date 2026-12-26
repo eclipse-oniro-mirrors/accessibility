@@ -154,6 +154,8 @@ namespace config {
 
     native function setMagnificationState(state: boolean): void;
 
+    native function getMagnificationState(): boolean;
+
     export enum BlinkingMode {
         SINGLE_BLINK = 1,
         CONTINUOUS_BLINK = 2,

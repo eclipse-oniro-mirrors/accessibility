@@ -39,7 +39,7 @@ API_EXPORT void SetGetDelayTimeCallback(OHOS::Accessibility::GetDelayTime cb)
 {
     serviceManagerInstance.getDelayTime = cb;
 }
-API_EXPORT void SetGetMagnificationStateCallback(OHOS::Accessibility::GetMagnificationState cb)
+API_EXPORT void SetGetMagnificationStateCallback(OHOS::Accessibility::GetMagnificationStateCallback cb)
 {
     serviceManagerInstance.getMagnificationState = cb;
 }
@@ -292,6 +292,11 @@ API_EXPORT void SetMagnificationState(bool state, uint32_t type, uint32_t mode)
 {
     HILOG_INFO();
     serviceManagerInstance.SetMagnificationState(state, type, mode);
+}
+API_EXPORT bool GetMagnificationState()
+{
+    HILOG_INFO();
+    return serviceManagerInstance.GetMagnificationState();
 }
 API_EXPORT bool IsMagnificationWindowActivate()
 {

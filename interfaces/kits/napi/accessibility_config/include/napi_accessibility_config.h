@@ -174,6 +174,7 @@ public:
     static napi_value StartBlinking(napi_env env, napi_callback_info info);
     static napi_value StopBlinking(napi_env env, napi_callback_info info);
     static napi_value SetMagnificationState(napi_env env, napi_callback_info info);
+    static napi_value GetMagnificationState(napi_env env, napi_callback_info info);
     static napi_value SetConfig(napi_env env, napi_callback_info info);
     static napi_value GetConfig(napi_env env, napi_callback_info info);
     static napi_value SubscribeConfigObserver(napi_env env, napi_callback_info info);

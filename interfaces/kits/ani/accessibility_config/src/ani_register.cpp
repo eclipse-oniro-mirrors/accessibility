@@ -50,6 +50,8 @@ static bool NamespaceBindMethod(ani_env *env, ani_namespace ns, ani_module mod)
             ANIAccessibilityConfig::UnsubscribeStates)},
         ani_native_function{"setMagnificationState", nullptr, reinterpret_cast<void *>(
             ANIAccessibilityConfig::SetMagnificationState)},
+        ani_native_function{"getMagnificationState", nullptr, reinterpret_cast<void *>(
+            ANIAccessibilityConfig::GetMagnificationState)},
         ani_native_function{"setSeniorModeStateForAppSync", nullptr, reinterpret_cast<void *>(
             ANIAccessibilityConfig::SetSeniorModeStateForApp)},
         ani_native_function{"getSeniorModeStateForAppSync", nullptr, reinterpret_cast<void *>(

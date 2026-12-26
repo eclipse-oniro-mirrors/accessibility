@@ -44,7 +44,7 @@ using GetAccessibilityWindowCallback = bool (*)(int32_t windowId, AccessibilityW
 using SendPointerEventForHoverCallback = void (*)(
     const std::shared_ptr<MMI::PointerEvent> &pointerEvent, uint64_t displayId);
 using GetDelayTime = int64_t(*)();
-using GetMagnificationState = bool(*)();
+using GetMagnificationStateCallback = bool(*)();
 using GetMagnificationModeCallback = uint32_t(*)();  // get
 using GetMagnificationTriggerMethodCallback = int32_t(*)();
 using GetMagnificationScaleCallback = float(*)();   // get
@@ -73,7 +73,7 @@ public:
     GetAccessibilityWindowCallback getAccessibilityWindowCallback = nullptr;
     SendPointerEventForHoverCallback sendPointerEventForHoverCallback = nullptr;
     GetDelayTime getDelayTime = nullptr;
-    GetMagnificationState getMagnificationState = nullptr;
+    GetMagnificationStateCallback getMagnificationState = nullptr;
     DispatchKeyEventCallback dispatchKeyEventCallback = nullptr;
     
     void InitInputManagerHandler();
@@ -109,6 +109,7 @@ public:
     std::shared_ptr<FullScreenMagnificationManager> GetFullScreenMagnificationManager();
     std::shared_ptr<MagnificationMenuManager> GetMenuManager();
     void SetMagnificationState(bool state, uint32_t type, uint32_t mode);
+    bool GetMagnificationState();
     bool CheckDisplayId(uint64_t displayId);
 
     GetMagnificationModeCallback getMagnificationModeCallback = nullptr;
