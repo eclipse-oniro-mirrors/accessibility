@@ -74,6 +74,8 @@ namespace {
     const std::string VOICE_RECOGNITION_VALUE_FIVE_SOUNDS = "1";
     const std::string VOICE_RECOGNITION_VALUE_SEVENTEEN_SOUNDS = "2";
     const std::string VOICE_RECOGNITION_VALUE_LEGACY_SUPPORT = "true";
+    const bool IS_SUPPORT_VOICE_RECOGNITION =
+        Utils::GetVoiceRecognitionMode() != VOICE_RECOGNITION_VALUE_NOT_SUPPORT;
     const int32_t STRING_LEN_MAX = 10240;
     constexpr int32_t BASE_USER_RANGE = 200000;
     constexpr int32_t INVALID_ID = -1;
