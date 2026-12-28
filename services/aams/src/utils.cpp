@@ -187,18 +187,6 @@ public:
     }
 };
 
-int32_t Utils::ParseVoiceRecognitionMode()
-{
-    std::string value = system::GetParameter(CCM_VOICE_RECOGNITION, "0");
-    if (value == "1" || value == "true") {
-        return 1;
-    }
-    if (value == "2") {
-        return 2;
-    }
-    return 0;
-}
-
 void Utils::Parse(const AppExecFwk::ExtensionAbilityInfo &abilityInfo, AccessibilityAbilityInitParams &initParams)
 {
     HILOG_DEBUG("start.");
