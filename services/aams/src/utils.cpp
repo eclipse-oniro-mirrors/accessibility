@@ -70,8 +70,10 @@ namespace {
     const std::string CCM_IS_OVERSEA = "const.cust.is_oversea";
     const bool IS_OVERSEA = system::GetBoolParameter(CCM_IS_OVERSEA, false);
     const std::string CCM_VOICE_RECOGNITION = "persist.accessibility.voiceRecognition";
-    const int32_t VOICE_RECOGNITION_MODE = ParseVoiceRecognitionMode();
-    const bool IS_SUPPORT_VOICE_RECOGNITION = VOICE_RECOGNITION_MODE != 0;
+    const std::string VOICE_RECOGNITION_VALUE_NOT_SUPPORT = "0";
+    const std::string VOICE_RECOGNITION_VALUE_FIVE_SOUNDS = "1";
+    const std::string VOICE_RECOGNITION_VALUE_SEVENTEEN_SOUNDS = "2";
+    const std::string VOICE_RECOGNITION_VALUE_LEGACY_SUPPORT = "true";
     const int32_t STRING_LEN_MAX = 10240;
     constexpr int32_t BASE_USER_RANGE = 200000;
     constexpr int32_t INVALID_ID = -1;
@@ -618,6 +620,18 @@ bool Utils::IsSmallFold()
 bool Utils::IsOversea()
 {
     return IS_OVERSEA;
+}
+
+std::string Utils::GetVoiceRecognitionMode()
+{
+    std::string value = system::GetParameter(CCM_VOICE_RECOGNITION, VOICE_RECOGNITION_VALUE_NOT_SUPPORT);
+    if (value == VOICE_RECOGNITION_VALUE_FIVE_SOUNDS || value == VOICE_RECOGNITION_VALUE_SEVENTEEN_SOUNDS) {
+        return value;
+    }
+    if (value == VOICE_RECOGNITION_VALUE_LEGACY_SUPPORT) {
+        return VOICE_RECOGNITION_VALUE_FIVE_SOUNDS;
+    }
+    return VOICE_RECOGNITION_VALUE_NOT_SUPPORT;
 }
 
 bool Utils::IsSupportVoiceRecognition()
