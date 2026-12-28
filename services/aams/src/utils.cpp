@@ -70,7 +70,8 @@ namespace {
     const std::string CCM_IS_OVERSEA = "const.cust.is_oversea";
     const bool IS_OVERSEA = system::GetBoolParameter(CCM_IS_OVERSEA, false);
     const std::string CCM_VOICE_RECOGNITION = "persist.accessibility.voiceRecognition";
-    const bool IS_SUPPORT_VOICE_RECOGNITION = system::GetBoolParameter(CCM_VOICE_RECOGNITION, false);
+    const int32_t VOICE_RECOGNITION_MODE = ParseVoiceRecognitionMode();
+    const bool IS_SUPPORT_VOICE_RECOGNITION = VOICE_RECOGNITION_MODE != 0;
     const int32_t STRING_LEN_MAX = 10240;
     constexpr int32_t BASE_USER_RANGE = 200000;
     constexpr int32_t INVALID_ID = -1;
@@ -183,6 +184,18 @@ public:
         return abilityTypes;
     }
 };
+
+int32_t Utils::ParseVoiceRecognitionMode()
+{
+    std::string value = system::GetParameter(CCM_VOICE_RECOGNITION, "0");
+    if (value == "1" || value == "true") {
+        return 1;
+    }
+    if (value == "2") {
+        return 2;
+    }
+    return 0;
+}
 
 void Utils::Parse(const AppExecFwk::ExtensionAbilityInfo &abilityInfo, AccessibilityAbilityInitParams &initParams)
 {
