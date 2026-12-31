@@ -22,10 +22,10 @@
 namespace OHOS {
 namespace Accessibility {
 namespace {
-    const std::string SCREEN_READER_BUNDLE_NAME = "com.ohos.hmos.screenreader";
+    const std::string SCREEN_READER_BUNDLE_NAME = "com.ohos.screenreader";
     const std::string SCREEN_READER_KEY = "accessibility_screenreader_enabled";
-    const std::string SCREEN_READER_ABILITY_NAME = "com.ohos.hmos.screenreader/AccessibilityExtAbility";
-    const std::string SELECT_READER_ABILITY_NAME = "com.ohos.hmos.selectreader/AccessibilityExtAbility";
+    const std::string SCREEN_READER_ABILITY_NAME = "com.ohos.screenreader/AccessibilityExtAbility";
+    const std::string SELECT_READER_ABILITY_NAME = "com.ohos.selectreader/AccessibilityExtAbility";
 }
 AccessibleAbilityManager::~AccessibleAbilityManager()
 {

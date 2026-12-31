@@ -77,7 +77,7 @@ namespace {
     const char* INVERT_COLOR_TAG = "INVERT_COLOR";
     const char* AUDIO_MONO_TAG = "AUDIO_MONO";
     const char* HIGH_CONTRAST_TEXT_TAG = "HIGH_CONTRAST_TEXT";
-    const char* CAPTIONS_ASSISTANT_HMOS_TAG = "CAPTIONS_ASSISTANT";
+    const char* CAPTIONS_ASSISTANT_TAG = "CAPTIONS_ASSISTANT";
     const char* SCREEN_MAGNIFICATION_TAG = "SCREEN_MAGNIFICATION";
     const char* SCREEN_READER_BUNDLE_ABILITY_NAME = "com.ohos.screenreader/AccessibilityExtAbility";
     const char* SELECT_READER_BUNDLE_ABILITY_NAME = "com.ohos.selectreader/AccessibilityExtAbility";
@@ -1529,7 +1529,7 @@ uint32_t AccessibilitySettingsConfig::GetShortKeyService(std::vector<std::string
 
     if (!Utils::IsOversea()) {
         auto captionsAssistant = std::find_if(services.begin(), services.end(), [&](const std::string& service) {
-            return service.find(CAPTIONS_ASSISTANT_HMOS_TAG) != std::string::npos;
+            return service.find(CAPTIONS_ASSISTANT_TAG) != std::string::npos;
         });
         serviceFlag = captionsAssistant != services.end() ? (serviceFlag | STATE_CAPTION_ENABLED) : serviceFlag;
     }
@@ -1560,7 +1560,7 @@ void AccessibilitySettingsConfig::CloneShortkeyService(bool isScreenReaderEnable
         shortkeyService.push_back(HIGH_CONTRAST_TEXT_TAG);
     }
     if (!Utils::IsOversea() && (shortkeyServiceFlag & STATE_CAPTION_ENABLED)) {
-        shortkeyService.push_back(CAPTIONS_ASSISTANT_HMOS_TAG);
+        shortkeyService.push_back(CAPTIONS_ASSISTANT_TAG);
     }
     if (shortkeyServiceFlag & STATE_SCREENMAGNIFIER_ENABLED) {
         shortkeyService.push_back(SCREEN_MAGNIFICATION_TAG);
